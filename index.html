@@ -279,14 +279,20 @@ button:disabled{opacity:.38;cursor:not-allowed}
 .hero-card .slot-num{
   position:absolute;
   top:7px;right:8px;
-  width:20px;height:20px;
+  min-width:20px;height:20px;
+  padding:0 5px;
   border-radius:6px;
   background:var(--gold);
   color:#19140a;
-  font-size:11px;font-weight:800;
+  font-size:10px;font-weight:800;
   display:none;place-items:center;
+  letter-spacing:0.04em;
 }
 .hero-card.picked .slot-num{display:grid}
+.hero-card.leader .slot-num{
+  background:linear-gradient(135deg,#f7dc8d,#d19e3f);
+  box-shadow:0 2px 8px rgba(0,0,0,0.45);
+}
 .hero-portrait-wrap{
   position:relative;
   width:58px;height:66px;
@@ -299,10 +305,10 @@ button:disabled{opacity:.38;cursor:not-allowed}
 .hero-mini-sprite{
   position:absolute;
   right:2px;bottom:2px;
-  width:24px;height:28px;
+  width:26px;height:32px;
   display:block;
   image-rendering:pixelated;
-  background:rgba(15,21,20,0.72);
+  background:rgba(15,21,20,0.78);
   border-radius:5px;
   border:1px solid rgba(228,185,98,0.45);
   filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));
@@ -664,14 +670,14 @@ canvas.map.dragging{cursor:grabbing}
 .action-btn.heal:not(:disabled){background:rgba(89,168,122,0.24);border-color:rgba(130,214,162,0.5)}
 
 /* Company Roster */
-.roster-list{display:flex;flex-direction:column;gap:5px}
+.roster-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .roster-row{
   display:grid;
-  grid-template-columns:26px 1fr auto;
+  grid-template-columns:20px 1fr auto;
   align-items:center;
-  gap:8px;
-  padding:5px 7px;
-  border-radius:8px;
+  gap:5px;
+  padding:4px 5px;
+  border-radius:7px;
   background:rgba(0,0,0,0.18);
   border:1px solid transparent;
   cursor:pointer;
@@ -919,9 +925,9 @@ canvas.map.dragging{cursor:grabbing}
     <canvas id="titleBackdrop" aria-hidden="true"></canvas>
     <div class="title-scrim"></div>
     <div class="title-content">
-      <div class="eyebrow">HD-2D Five-Hero Tactical Saga</div>
+      <div class="eyebrow">HD-2D Tactical RPG Saga</div>
       <h2>RITUAL RING</h2>
-      <p>Lead five chosen heroes across sunlit 2.5D octagon battlefields. Drag units through pine forests and highland crags, then clash in animated close-up duels.</p>
+      <p>Lead Alden and up to six chosen allies across sunlit 2.5D octagon battlefields, clashing in animated HD-2D duels powered by the Judgement Ring.</p>
       <div class="mode-switch" role="group" aria-label="Combat timing mode">
         <button class="mode-opt active" id="modeClassicBtn" data-mode="classic">Classic Tactics</button>
         <button class="mode-opt" id="modeRingBtn" data-mode="ring">Judgement Ring</button>
@@ -938,13 +944,13 @@ canvas.map.dragging{cursor:grabbing}
     <div class="deploy-head">
       <div>
         <div class="eyebrow">Assemble Your Company</div>
-        <h2>Choose Your Five Heroes</h2>
-        <p>Tap portraits to draft 5 of 20 unique heroes—each with a signature skill and swappable weapons or spells.</p>
+        <h2>Choose Up to Seven Heroes</h2>
+        <p>Alden always leads your company. Draft up to 7 of 20 unique heroes—each with a signature skill and swappable gear.</p>
       </div>
       <div class="deploy-counter">
-        <button class="pill-btn" id="quickPickBtn">Balanced 5</button>
-        <button class="pill-btn" id="randomPickBtn">Random 5</button>
-        <div class="count-badge"><span id="pickCount">0</span> / 5 DEPLOYED</div>
+        <button class="pill-btn" id="quickPickBtn">Balanced 7</button>
+        <button class="pill-btn" id="randomPickBtn">Random 7</button>
+        <div class="count-badge"><span id="pickCount">0</span> / 7 DEPLOYED</div>
       </div>
     </div>
     <div class="deploy-grid" id="heroGrid"></div>
@@ -1307,293 +1313,502 @@ const SFX = {
 };
 
 /* ============================================================================
-   3. PIXEL-ART CHIBI SPRITE GENERATOR (UNIQUE FOR ALL 13 HEROES + 3 ENEMIES)
+   3. STAR OCEAN 2 R / FF HD-2D MODULAR PIXEL-ART SPRITE ENGINE (ALL 20 HEROES + 3 ENEMIES)
    ============================================================================ */
 const spriteCache = new Map();
+const partCache = new Map();
+
+function shadeHex(hex, amt) {
+  if (!hex || hex[0] !== '#') return hex || '#888888';
+  let h = hex.slice(1);
+  if (h.length === 3) h = h.split('').map(ch => ch + ch).join('');
+  const num = parseInt(h, 16);
+  const r = clamp(((num >> 16) & 255) + amt, 0, 255);
+  const g = clamp(((num >> 8) & 255) + amt, 0, 255);
+  const b = clamp((num & 255) + amt, 0, 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+function makePxCanvas(w, h, fn) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  const px = (x, y, pw, ph, col) => {
+    c.fillStyle = col;
+    c.fillRect(Math.round(x), Math.round(y), Math.round(pw), Math.round(ph));
+  };
+  fn(px, c, w, h);
+  return cv;
+}
+
+function buildStarOceanParts(def) {
+  const wpn = def.weapon || 'sword';
+  const keyStr = `${def.style || def.id}_${def.c}_${def.hair}_${wpn}`;
+  if (partCache.has(keyStr)) return partCache.get(keyStr);
+
+  const cHi = shadeHex(def.c, 34), cMid = def.c, cSh = shadeHex(def.c, -34), cInk = shadeHex(def.c, -74);
+  const tHi = shadeHex(def.trim, 28), tMid = def.trim, tSh = shadeHex(def.trim, -36);
+  const hHi = shadeHex(def.hair, 36), hMid = def.hair, hSh = shadeHex(def.hair, -34), hInk = shadeHex(def.hair, -68);
+  const sHi = shadeHex(def.skin, 18), sMid = def.skin, sSh = shadeHex(def.skin, -28), sInk = shadeHex(def.skin, -72);
+  const cpHi = shadeHex(def.cape || def.c, 26), cpMid = def.cape || def.c, cpSh = shadeHex(def.cape || def.c, -34), cpInk = shadeHex(def.cape || def.c, -72);
+  const ink = '#1e1b24';
+  const mHi = '#eef4fa', mMid = '#bac6d4', mSh = '#6d7b8c', mInk = '#2c3440';
+  const wood = '#875934', woodSh = '#54341c';
+
+  // 1. Detailed 32-bit JRPG Pixel Head (18x18, pivot bottom-center)
+  const head = makePxCanvas(18, 18, px => {
+    const ox = 4, oy = 4;
+    // Back hair / veil behind neck
+    if (['mira','celica','odette','noel','elowen','vesper','isolde','talia','kaede','lyra'].includes(def.id)) {
+      px(ox - 2, oy + 4, 4, 8, hInk);
+      px(ox - 1, oy + 4, 3, 7, hSh);
+      px(ox, oy + 5, 2, 5, hMid);
+    }
+    // Head outline & tapered anime face
+    px(ox + 1, oy + 1, 8, 9, sInk);
+    px(ox, oy + 2, 10, 7, sInk);
+    px(ox + 1, oy + 2, 8, 7, sMid);
+    px(ox + 2, oy + 8, 6, 1, sSh);     // chin shadow
+    px(ox + 2, oy + 2, 6, 2, sHi);     // forehead highlight
+    if (!['bandit','brute','hexer'].includes(def.style)) {
+      px(ox + 8, oy + 6, 1, 1, '#e89b8d'); // warm cheek blush
+    }
+
+    // Expressive shaded anime eyes (facing right)
+    const maskedFace = def.style === 'knight' || def.style === 'bulwark' || def.style === 'hexer';
+    if (!maskedFace) {
+      px(ox + 4, oy + 5, 2, 2, '#ffffff');
+      px(ox + 5, oy + 5, 1, 2, def.eye);
+      px(ox + 4, oy + 4, 2, 1, ink);
+      px(ox + 7, oy + 5, 2, 2, '#ffffff');
+      px(ox + 8, oy + 5, 1, 2, def.eye);
+      px(ox + 7, oy + 4, 2, 1, ink);
+    }
+
+    // Layered Hair Crown + Specular Shine Band
+    px(ox, oy, 10, 4, hInk);
+    px(ox + 1, oy + 1, 8, 3, hMid);
+    px(ox + 2, oy + 1, 5, 1, hHi);     // Star Ocean anime hair shine!
+    px(ox + 1, oy + 3, 2, 4, hSh);     // side lock
+    px(ox + 3, oy + 3, 2, 1, hMid);    // bangs
+    px(ox + 6, oy + 3, 2, 1, hMid);
+
+    // Signature Headgear per Character (Player & Enemy at EQUAL craft!)
+    switch (def.style) {
+      case 'lord':
+        px(ox + 1, oy + 2, 8, 1, tHi);
+        px(ox + 5, oy + 1, 2, 2, '#fff5cc');
+        break;
+      case 'myrmidon':
+        px(ox - 3, oy + 1, 4, 4, hInk);
+        px(ox - 2, oy + 1, 3, 3, hMid);
+        px(ox - 1, oy + 1, 2, 1, hHi);
+        px(ox, oy + 9, 10, 2, '#c9434e');
+        px(ox + 1, oy + 9, 6, 1, '#f27983');
+        break;
+      case 'knight':
+        px(ox, oy, 10, 9, mInk);
+        px(ox + 1, oy + 1, 8, 7, mMid);
+        px(ox + 2, oy + 1, 5, 2, mHi);
+        px(ox + 4, oy + 5, 6, 2, mInk);
+        px(ox + 3, oy - 3, 4, 3, '#b83c36');
+        px(ox + 4, oy - 3, 2, 2, '#eb6c63');
+        break;
+      case 'bulwark':
+        px(ox, oy, 10, 9, '#191f24');
+        px(ox + 1, oy + 1, 8, 7, '#3a454f');
+        px(ox + 2, oy + 1, 5, 2, '#5e6d7a');
+        px(ox + 4, oy + 5, 6, 2, tHi);
+        px(ox - 1, oy - 3, 2, 4, tMid);
+        px(ox + 9, oy - 3, 2, 4, tHi);
+        break;
+      case 'archer':
+        px(ox - 1, oy - 1, 11, 5, '#2b4024');
+        px(ox, oy, 9, 4, '#4c6e40');
+        px(ox + 2, oy, 5, 1, '#739c62');
+        break;
+      case 'nomad':
+        px(ox - 1, oy - 1, 11, 4, '#1b4042');
+        px(ox, oy, 9, 3, '#337578');
+        px(ox, oy + 2, 9, 1, tHi);
+        break;
+      case 'mage':
+        px(ox - 2, oy + 2, 14, 2, cInk);
+        px(ox - 1, oy + 2, 12, 1, cMid);
+        px(ox + 1, oy - 4, 8, 6, cInk);
+        px(ox + 2, oy - 3, 6, 4, cMid);
+        px(ox + 3, oy - 3, 3, 2, cHi);
+        px(ox + 1, oy + 1, 8, 1, tHi);
+        break;
+      case 'sage':
+        px(ox + 1, oy + 1, 8, 1, tHi);
+        px(ox + 4, oy, 2, 2, '#62c490');
+        break;
+      case 'cavalier':
+        px(ox + 1, oy + 1, 8, 1, tMid);
+        break;
+      case 'pegasus':
+        px(ox - 1, oy, 3, 2, '#fff5d9');
+        px(ox + 8, oy, 3, 2, '#fff5d9');
+        break;
+      case 'valkyrie':
+        px(ox + 1, oy, 8, 2, '#f2c6d4');
+        px(ox + 4, oy - 1, 2, 2, '#ffffff');
+        break;
+      case 'cleric':
+        px(ox - 1, oy - 1, 11, 5, '#b8ae9c');
+        px(ox, oy, 9, 4, '#f5efe1');
+        px(ox + 2, oy, 5, 1, '#ffffff');
+        px(ox + 1, oy + 2, 8, 1, tHi);
+        break;
+      case 'oracle':
+        px(ox - 1, oy - 1, 11, 5, '#191d36');
+        px(ox, oy, 9, 4, '#363f6b');
+        px(ox + 2, oy, 5, 1, tHi);
+        px(ox + 4, oy - 1, 2, 2, '#fff2ba');
+        break;
+      case 'fighter':
+        px(ox, oy + 2, 10, 2, '#b8422e');
+        px(ox + 2, oy + 2, 5, 1, '#e66c55');
+        break;
+      case 'berserker':
+        px(ox, oy + 1, 10, 1, tHi);
+        px(ox + 2, oy + 8, 7, 3, hSh);
+        px(ox + 3, oy + 8, 5, 2, hMid);
+        break;
+      case 'ronin':
+        px(ox + 7, oy - 1, 3, 2, '#fff6db');
+        px(ox, oy + 9, 10, 2, '#344061');
+        break;
+      case 'shaman':
+        px(ox - 1, oy - 1, 11, 6, '#1c1829');
+        px(ox, oy, 9, 4, '#383252');
+        px(ox + 2, oy, 5, 1, '#5d5582');
+        break;
+      case 'thief':
+        px(ox + 1, oy + 6, 8, 3, '#213f38');
+        px(ox + 2, oy + 6, 6, 1, '#396b5f');
+        break;
+      case 'wyvern':
+        px(ox, oy - 1, 10, 3, '#573626');
+        px(ox - 1, oy - 3, 2, 3, '#f0dbb2');
+        px(ox + 9, oy - 3, 2, 3, '#f0dbb2');
+        break;
+      case 'troubadour':
+        px(ox + 2, oy - 2, 6, 2, '#f5c77e');
+        px(ox + 4, oy - 2, 2, 1, '#fff7dc');
+        break;
+      case 'bandit':
+        // Star Ocean 2 R outlaw: crimson bandana + trailing knot + fierce brow + collar scarf!
+        px(ox, oy + 1, 10, 2, '#751f1a');
+        px(ox + 1, oy + 1, 7, 1, '#d94d43');
+        px(ox - 3, oy + 2, 3, 3, '#a6332b');
+        px(ox - 2, oy + 2, 1, 2, '#eb6c63');
+        px(ox + 4, oy + 4, 5, 1, '#261414'); // fierce brow
+        px(ox + 6, oy + 7, 2, 1, '#9c5c4a'); // battle scar
+        px(ox, oy + 9, 10, 2, '#5c2420');
+        break;
+      case 'brute':
+        // Star Ocean 2 R iron raider: riveted greathelm + twin curved ivory war-horns + iron jawguard!
+        px(ox - 1, oy - 1, 11, 5, mInk);
+        px(ox, oy, 9, 4, mSh);
+        px(ox + 1, oy, 6, 1, mHi);
+        px(ox + 4, oy + 1, 1, 3, tMid);      // noseguard
+        px(ox - 2, oy - 3, 2, 4, '#d4c39c');
+        px(ox - 2, oy - 3, 1, 2, '#fff5dc');
+        px(ox + 9, oy - 3, 2, 4, '#d4c39c');
+        px(ox + 10, oy - 3, 1, 2, '#fff5dc');
+        px(ox + 1, oy + 3, 8, 1, tHi);
+        px(ox + 2, oy + 8, 6, 2, '#3a2b25'); // rugged beard
+        break;
+      case 'hexer':
+        // Star Ocean 2 R dark cultist: ornate rune-stitched abyssal cowl + glowing twin ember eyes!
+        px(ox - 1, oy - 2, 12, 11, '#1a0f1f');
+        px(ox, oy - 1, 10, 9, '#48294f');
+        px(ox + 2, oy - 1, 6, 1, '#7c4c87');
+        px(ox + 1, oy, 1, 7, tMid);          // gold cowl trim
+        px(ox + 2, oy + 2, 7, 6, '#120917'); // deep shadow hood interior
+        px(ox + 4, oy + 4, 2, 2, '#ff624d'); // glowing left eye
+        px(ox + 7, oy + 4, 2, 2, '#ff624d'); // glowing right eye
+        px(ox + 4, oy + 4, 1, 1, '#fff0b8');
+        px(ox + 7, oy + 4, 1, 1, '#fff0b8');
+        px(ox, oy + 8, 10, 2, tSh);
+        px(ox + 1, oy + 8, 8, 1, tHi);       // gold mantle clasp
+        break;
+    }
+  });
+
+  // 2. Detailed 3-Tone Shaded Pixel Torso (14x14)
+  const torso = makePxCanvas(14, 14, px => {
+    px(2, 1, 10, 12, cInk);
+    px(3, 2, 8, 10, cMid);
+    px(3, 2, 3, 9, cSh);     // left shadow plane
+    px(7, 2, 3, 6, cHi);     // sunlit right highlight plane!
+    // Collar & chest ornament
+    px(5, 1, 4, 2, tMid);
+    px(6, 1, 2, 1, tHi);
+    // Belt & buckle
+    px(2, 9, 10, 2, tSh);
+    px(3, 9, 8, 1, tMid);
+    px(6, 9, 2, 2, tHi);
+    // Class chest details (including all 3 enemies!)
+    if (['cleric','troubadour','oracle'].includes(def.style)) {
+      px(6, 2, 2, 10, def.style === 'oracle' ? tHi : '#f5efe1');
+    } else if (def.style === 'ronin') {
+      px(4, 2, 6, 7, '#f0e6d2');
+      px(5, 3, 4, 5, cMid);
+    } else if (['fighter','brute','berserker'].includes(def.style)) {
+      px(1, 1, 12, 3, def.style === 'berserker' ? '#cbb28e' : def.style === 'brute' ? mSh : tSh);
+      px(2, 1, 10, 1, def.style === 'berserker' ? '#f0dec0' : def.style === 'brute' ? mHi : tHi);
+      if (def.style === 'brute') {
+        px(1, 0, 2, 2, mHi); // spiked iron shoulder studs!
+        px(11, 0, 2, 2, mHi);
+      }
+    } else if (def.style === 'bandit') {
+      px(3, 3, 8, 1, '#e6c282'); // diagonal studded bandolier
+      px(4, 4, 6, 1, '#8c6638');
+      px(5, 5, 5, 1, '#e6c282');
+      px(6, 6, 4, 1, '#8c6638');
+    } else if (def.style === 'hexer') {
+      px(5, 2, 4, 9, '#26142b');
+      px(6, 3, 2, 7, tHi);
+      px(5, 5, 4, 1, '#d972ff'); // glowing occult rune on robe
+    }
+    // Shoulder pauldron
+    px(8, 1, 4, 4, cInk);
+    px(9, 2, 2, 2, tMid);
+    px(10, 2, 1, 1, tHi);
+  });
+
+  // 3. Flowing Shaded Pixel Cape (12x18)
+  const cape = makePxCanvas(12, 18, px => {
+    px(3, 1, 7, 15, cpInk);
+    px(2, 5, 8, 11, cpInk);
+    px(4, 2, 5, 13, cpMid);
+    px(3, 6, 6, 9, cpMid);
+    px(3, 7, 2, 7, cpSh);
+    px(7, 3, 2, 10, cpHi);
+    px(2, 14, 8, 1, tMid); // gold trim hem!
+  });
+
+  // 4. Shaded Pixel Leg & Boot (6x12, pivot top-center)
+  const leg = makePxCanvas(6, 12, px => {
+    px(1, 0, 4, 11, ink);
+    px(2, 1, 2, 5, shadeHex(def.c, -20));
+    px(3, 1, 1, 4, def.c);
+    // Boot & cuff
+    px(1, 6, 4, 5, '#261d19');
+    px(2, 6, 3, 4, '#543c30');
+    px(3, 7, 2, 2, '#7d5b49');
+    px(2, 6, 2, 1, tMid);
+  });
+
+  // 5. Shaded Pixel Arm & Gauntlet (6x11, pivot top-center)
+  const arm = makePxCanvas(6, 11, px => {
+    px(1, 0, 4, 10, cInk);
+    px(2, 1, 2, 5, cMid);
+    px(3, 1, 1, 4, cHi);
+    // Gauntlet & hand
+    px(2, 6, 2, 2, tMid);
+    px(2, 8, 2, 2, sMid);
+  });
+
+  // 6. Detailed Pixel Shield (10x14) for Knight / Bulwark
+  const shield = makePxCanvas(10, 14, px => {
+    const shC = def.style === 'bulwark' ? '#36404a' : mMid;
+    const shHi = def.style === 'bulwark' ? '#5e6d7a' : mHi;
+    px(1, 1, 8, 11, mInk);
+    px(2, 11, 6, 2, mInk);
+    px(2, 2, 6, 9, shC);
+    px(2, 2, 2, 8, shHi);
+    px(4, 2, 2, 10, tMid);
+    px(2, 5, 6, 2, tHi);
+  });
+
+  // 7. Crisp 32-bit Pixel Weapon Sprite (24x14, pivot at hand (4, 7))
+  const weapon = makePxCanvas(24, 14, px => {
+    if (wpn === 'sword') {
+      if (def.style === 'bandit') {
+        // Curved outlaw scimitar with crimson-gold knuckle guard!
+        px(0, 6, 4, 2, woodSh);
+        px(3, 4, 2, 6, tHi);
+        px(5, 5, 12, 4, mInk);
+        px(15, 3, 7, 5, mInk);
+        px(5, 6, 11, 2, mMid);
+        px(15, 4, 6, 3, mHi);
+        px(19, 3, 3, 2, '#ffffff');
+      } else {
+        px(0, 6, 4, 2, woodSh);
+        px(3, 3, 2, 8, tSh); px(4, 4, 1, 6, tHi);
+        px(5, 5, 16, 4, mInk);
+        px(5, 6, 15, 2, mMid);
+        px(6, 6, 13, 1, mHi);
+        px(20, 6, 3, 2, '#ffffff');
+      }
+    } else if (wpn === 'lance') {
+      px(0, 6, 16, 2, woodSh); px(0, 6, 16, 1, wood);
+      px(15, 4, 2, 6, tMid);
+      px(17, 4, 6, 6, mInk);
+      px(17, 5, 5, 4, mMid);
+      px(18, 5, 4, 2, mHi);
+      px(22, 6, 2, 2, '#ffffff');
+    } else if (wpn === 'axe') {
+      px(0, 6, 17, 2, woodSh); px(0, 6, 16, 1, wood);
+      px(13, 2, 7, 10, mInk);
+      px(14, 3, 5, 8, mSh);
+      px(16, 2, 3, 10, mMid);
+      px(18, 3, 2, 8, mHi);
+      if (def.style === 'brute') {
+        px(19, 6, 4, 2, mHi); // iron war-spike!
+      }
+    } else if (wpn === 'bow') {
+      px(5, 1, 2, 12, woodSh);
+      px(6, 2, 2, 10, wood);
+      px(4, 1, 2, 2, tMid); px(4, 11, 2, 2, tMid);
+      px(4, 2, 1, 10, '#f5ebd1');
+      px(4, 6, 12, 2, '#fff5cf');
+      px(15, 5, 3, 4, mHi);
+    } else if (wpn === 'staff') {
+      px(0, 6, 16, 2, woodSh); px(0, 6, 16, 1, wood);
+      px(15, 3, 7, 8, tSh);
+      px(16, 4, 5, 6, tHi);
+      px(17, 5, 3, 4, '#ffffff');
+    } else if (wpn.includes('tome')) {
+      const glow = wpn === 'fire tome' ? '#ff8b42'
+        : wpn === 'ice tome' ? '#6cd4ff'
+        : wpn === 'bolt tome' ? '#f5df5b'
+        : wpn === 'holy tome' ? '#ffe899'
+        : def.style === 'hexer' ? '#ff578a'
+        : '#b878f0';
+      px(4, 3, 9, 8, ink);
+      px(5, 4, 7, 6, tSh);
+      px(6, 5, 5, 4, glow);
+      px(7, 6, 3, 2, '#ffffff');
+    }
+  });
+
+  // 8. Shaded Pixel Mount Parts (Horse / Pegasus / Wyvern)
+  let mount = null;
+  if (def.horse || def.fly) {
+    const mC = def.mount || '#8b5738';
+    const mCHi = shadeHex(mC, 28), mCSh = shadeHex(mC, -34), mCInk = shadeHex(mC, -70);
+    const isPeg = def.style === 'pegasus' || def.style === 'valkyrie';
+    const body = makePxCanvas(28, 18, px => {
+      // Body & rump
+      px(3, 6, 17, 9, mCInk);
+      px(4, 7, 15, 7, mC);
+      px(5, 7, 12, 3, mCHi);
+      px(5, 12, 13, 2, mCSh);
+      // Neck & head
+      px(17, 2, 7, 9, mCInk);
+      px(18, 3, 5, 7, mC);
+      px(19, 3, 3, 3, mCHi);
+      px(22, 4, 4, 4, mCInk);
+      px(22, 5, 3, 2, mCHi);
+      // Mane / Wyvern Horns
+      if (def.fly && !isPeg) {
+        px(20, 0, 2, 3, '#f0dbb2');
+        px(0, 10, 4, 3, mCSh);
+      } else {
+        px(16, 3, 2, 5, isPeg ? '#dce8f5' : '#3a2820');
+        px(1, 8, 3, 6, isPeg ? '#dce8f5' : '#3a2820');
+      }
+      // Saddle blanket
+      px(8, 6, 7, 4, def.c);
+      px(8, 9, 7, 1, tHi);
+    });
+    const mLeg = makePxCanvas(5, 10, px => {
+      px(1, 0, 3, 9, mCInk);
+      px(2, 1, 2, 6, mC);
+      px(1, 7, 3, 2, '#2a221d');
+    });
+    const wing = def.fly ? makePxCanvas(18, 14, px => {
+      const wBase = isPeg ? (def.style === 'valkyrie' ? '#f7eef5' : '#eef6ff') : '#8f3f36';
+      const wSh = isPeg ? '#b5cae0' : '#57221d';
+      const wInk = isPeg ? '#5b6f85' : '#2e100d';
+      px(1, 2, 15, 8, wInk);
+      px(2, 3, 13, 6, wBase);
+      px(3, 3, 10, 2, '#ffffff');
+      px(3, 7, 11, 2, wSh);
+      px(0, 5, 4, 4, wBase);
+    }) : null;
+    mount = {body, leg: mLeg, wing};
+  }
+
+  const parts = {head, torso, cape, leg, arm, shield, weapon, mount};
+  partCache.set(keyStr, parts);
+  return parts;
+}
 
 function buildPixelSprite(def, frame = 0, facing = 1) {
   const wpnKey = def.weapon || 'sword';
-  const cacheKey = `${def.id}_${wpnKey}_${frame}_${facing}`;
+  const cacheKey = `so2_${def.style || def.id}_${def.c}_${wpnKey}_${frame}_${facing}`;
   if (spriteCache.has(cacheKey)) return spriteCache.get(cacheKey);
 
-  // 24x28 crisp pixel grid
-  const cw = 24, ch = 28;
+  // 32x40 crisp Star Ocean 2 R HD-2D map billboard composed from the modular pixel parts!
+  const cw = 32, ch = 40;
   const off = document.createElement('canvas');
   off.width = cw; off.height = ch;
   const c = off.getContext('2d');
   c.imageSmoothingEnabled = false;
 
-  const px = (x, y, w, h, col) => {
-    c.fillStyle = col;
-    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  };
+  const parts = buildStarOceanParts(def);
+  const bob = frame === 1 ? -1 : 0;
 
   c.save();
-  if (facing < 0) {
-    c.translate(cw, 0);
-    c.scale(-1, 1);
-  }
+  if (facing < 0) { c.translate(cw, 0); c.scale(-1, 1); }
 
-  const bob = frame === 1 ? -1 : 0;
-  const outline = '#1b1a1f';
-  const darkMetal = '#515b66';
-  const lightMetal = '#d6dfe6';
-  const wood = '#7d5432';
+  const ry = (def.fly || def.horse) ? -5 : 0;
 
-  // Mount / Wings layer (behind rider)
-  if (def.fly) {
-    const wingY = frame === 1 ? 6 : 10;
-    const isPegasus = def.style === 'pegasus' || def.style === 'valkyrie';
-    const wCol = def.style === 'valkyrie' ? '#f7eef5' : isPegasus ? '#eef6ff' : '#8f3f36';
-    const wShade = def.style === 'valkyrie' ? '#d4b4c6' : isPegasus ? '#b6cce0' : '#57221d';
-    // Left & Right Wings
-    px(1, wingY, 6, 4, outline);
-    px(2, wingY + 1, 5, 2, wCol);
-    px(3, wingY + 3, 4, 1, wShade);
-    px(17, wingY, 6, 4, outline);
-    px(17, wingY + 1, 5, 2, wCol);
-    px(17, wingY + 3, 4, 1, wShade);
-    // Mount body
-    px(6, 17 + bob, 12, 6, outline);
-    px(7, 18 + bob, 10, 4, def.mount);
-    px(8, 21 + bob, 8, 1, wShade);
-    // Mount head / beak / snout
-    px(16, 14 + bob, 5, 5, outline);
-    px(17, 15 + bob, 3, 3, def.mount);
-    if (!isPegasus) {
-      px(18, 13 + bob, 2, 2, '#d9b56a'); // wyvern horns
-      px(2, 20 + bob, 4, 2, wShade);     // tail
-    } else {
-      px(16, 13 + bob, 2, 2, def.style === 'valkyrie' ? '#f2c6d4' : '#dfe8f5'); // pegasus mane
+  // Mount (behind & beneath rider)
+  if (parts.mount) {
+    if (parts.mount.wing) {
+      c.drawImage(parts.mount.wing, 1, frame === 1 ? 13 : 17);
     }
-  } else if (def.horse) {
-    // Warhorse / Steed body
-    px(5, 17 + bob, 13, 6, outline);
-    px(6, 18 + bob, 11, 4, def.mount);
-    px(16, 13 + bob, 5, 6, outline);
-    px(17, 14 + bob, 3, 4, def.mount);
-    px(15, 14 + bob, 2, 3, '#3b2b22'); // mane
-    // 4 horse legs
-    px(6, 23, 2, 4, outline);
-    px(7, 23, 1, 3, def.mount);
-    px(10, 23 + (frame ? -1 : 0), 2, 4, outline);
-    px(14, 23, 2, 4, outline);
-    px(16, 23 + (frame ? 0 : -1), 2, 4, outline);
-    px(3, 18 + bob, 2, 4, '#3b2b22'); // tail
+    if (def.horse) {
+      c.drawImage(parts.mount.leg, 6, 30 + (frame ? -1 : 0));
+      c.drawImage(parts.mount.leg, 19, 30 + (frame ? 0 : -1));
+    }
+    c.drawImage(parts.mount.body, 2, 19 + bob);
+    if (def.horse) {
+      c.drawImage(parts.mount.leg, 9, 30 + (frame ? 0 : -1));
+      c.drawImage(parts.mount.leg, 21, 30 + (frame ? -1 : 0));
+    }
   }
 
-  const riderY = (def.fly || def.horse) ? -3 : 0;
+  // Flowing Cape
+  c.drawImage(parts.cape, 5 + (frame ? -1 : 0), 18 + bob + ry);
 
-  // Flowing Cape / Cloak behind torso
-  if (['lord','myrmidon','archer','mage','shaman','thief','cleric','hexer','valkyrie','bulwark','nomad','sage','ronin','berserker','oracle'].includes(def.style)) {
-    const capeShift = frame === 1 ? 1 : 0;
-    px(5 - capeShift, 13 + bob + riderY, 5, 8, outline);
-    px(6 - capeShift, 14 + bob + riderY, 4, 6, def.cape);
+  // Foot Legs
+  if (!parts.mount) {
+    c.drawImage(parts.leg, 11, 28 + (frame ? -1 : 0));
+    c.drawImage(parts.leg, 16, 28 + (frame ? 1 : 0));
+  } else {
+    c.drawImage(parts.leg, 14, 22 + bob);
   }
 
-  // Boots / Legs (foot units)
-  if (!def.fly && !def.horse) {
-    const stepL = frame === 1 ? -1 : 0;
-    const stepR = frame === 1 ? 1 : 0;
-    px(8, 22 + stepL, 3, 5, outline);
-    px(9, 23 + stepL, 2, 3, '#3c312b');
-    px(13, 22 + stepR, 3, 5, outline);
-    px(13, 23 + stepR, 2, 3, '#3c312b');
-  }
-
-  // Torso / Armor / Robe
-  px(7, 13 + bob + riderY, 10, 10, outline);
-  px(8, 14 + bob + riderY, 8, 8, def.c);
-  // Trim / Belt / Pauldrons
-  px(8, 18 + bob + riderY, 8, 2, def.trim);
-  px(7, 14 + bob + riderY, 3, 3, def.trim);
-  px(14, 14 + bob + riderY, 3, 3, def.trim);
-
-  // Class-specific torso details
+  // Back Arm + Shield
+  c.drawImage(parts.arm, 9, 19 + bob + ry);
   if (def.style === 'knight' || def.style === 'bulwark') {
-    // Heavy kite / tower shield on left arm
-    px(3, 14 + bob, 6, 8, outline);
-    px(4, 15 + bob, 4, 6, def.style === 'bulwark' ? '#2c3338' : lightMetal);
-    px(5, 16 + bob, 2, 4, def.trim);
-  } else if (def.style === 'fighter' || def.style === 'brute' || def.style === 'berserker') {
-    // Broad shoulder pads / fur mantle
-    px(6, 13 + bob, 12, 3, def.style === 'berserker' ? '#cbb28e' : def.trim);
-  } else if (def.style === 'cleric' || def.style === 'troubadour' || def.style === 'oracle') {
-    // Stoles & starlight vestments
-    px(11, 14 + bob + riderY, 2, 8, def.style === 'oracle' ? '#f5d67f' : '#f5efe1');
-  } else if (def.style === 'ronin') {
-    // Crisp ivory haori sash
-    px(9, 14 + bob, 6, 7, '#f0e6d2');
-    px(10, 15 + bob, 4, 5, def.c);
+    c.drawImage(parts.shield, 4, 19 + bob + ry);
   }
 
-  // Head
-  px(7, 5 + bob + riderY, 10, 9, outline);
-  px(8, 6 + bob + riderY, 8, 7, def.skin);
-  // Anime Eyes (facing right)
-  px(11, 9 + bob + riderY, 2, 2, def.eye);
-  px(14, 9 + bob + riderY, 2, 2, def.eye);
-  px(11, 9 + bob + riderY, 1, 1, '#ffffff');
-  px(14, 9 + bob + riderY, 1, 1, '#ffffff');
+  // Torso & Head (zero clipping even on tall mage hats & winged/horned riders!)
+  c.drawImage(parts.torso, 9, 17 + bob + ry);
+  c.drawImage(parts.head, 7, 5 + bob + ry);
 
-  // Unique Hair & Headgear per character!
-  const hy = 5 + bob + riderY;
-  switch (def.style) {
-    case 'lord':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(7, hy + 2, 3, 4, def.hair);
-      px(8, hy + 1, 8, 1, '#f7d87c'); // golden circlet
-      break;
-    case 'myrmidon':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(4, hy, 4, 5, def.hair);      // high ponytail
-      px(7, hy + 7, 10, 2, '#d64550'); // crimson scarf
-      break;
-    case 'knight':
-      px(6, hy - 2, 12, 6, outline);
-      px(7, hy - 1, 10, 5, lightMetal);
-      px(10, hy - 4, 4, 3, '#c74c44'); // red helm plume
-      px(10, hy + 2, 6, 2, darkMetal); // visor slit
-      break;
-    case 'bulwark':
-      px(6, hy - 2, 12, 6, outline);
-      px(7, hy - 1, 10, 5, '#3b454d'); // obsidian greathelm
-      px(5, hy - 4, 2, 3, '#e5b85c');  // golden horns
-      px(17, hy - 4, 2, 3, '#e5b85c');
-      px(10, hy + 2, 6, 2, '#e5b85c'); // gold visor gleam
-      break;
-    case 'archer':
-      px(6, hy - 2, 11, 5, outline);
-      px(7, hy - 1, 9, 4, '#567847'); // ranger hood
-      px(8, hy + 2, 7, 2, def.hair);
-      break;
-    case 'nomad':
-      px(6, hy - 2, 12, 4, '#2a6366'); // desert teal headwrap
-      px(7, hy, 10, 1, '#edc468');     // gold trim band
-      px(5, hy + 2, 3, 6, def.hair);   // long dark braid
-      break;
-    case 'mage':
-      px(5, hy + 1, 14, 2, outline);  // wide pointed mage hat brim
-      px(6, hy + 1, 12, 1, def.c);
-      px(8, hy - 4, 8, 5, outline);
-      px(9, hy - 3, 6, 4, def.c);
-      px(8, hy, 8, 1, def.trim);
-      px(7, hy + 3, 3, 4, def.hair);
-      break;
-    case 'sage':
-      px(7, hy - 1, 10, 4, def.hair);  // silver sage locks
-      px(6, hy + 1, 3, 5, def.hair);
-      px(8, hy - 2, 8, 2, '#e8ca74');  // scholar laurel circlet
-      break;
-    case 'cavalier':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(7, hy + 1, 3, 3, def.hair);
-      px(9, hy - 2, 6, 2, def.trim); // brow band
-      break;
-    case 'pegasus':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(6, hy + 2, 3, 5, def.hair);
-      px(6, hy - 1, 3, 2, '#f5e7c1'); // winged hairpin
-      break;
-    case 'valkyrie':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(6, hy + 2, 3, 6, def.hair);
-      px(8, hy - 3, 8, 2, '#f2c6d4'); // rose-silver valkyrie diadem
-      break;
-    case 'cleric':
-      px(6, hy - 2, 12, 5, '#f2ead8'); // white veil
-      px(8, hy, 8, 2, def.hair);
-      px(10, hy - 2, 4, 1, def.trim);
-      break;
-    case 'oracle':
-      px(6, hy - 2, 12, 5, '#2c3254'); // starry midnight veil
-      px(8, hy - 2, 8, 1, '#f5d67f');  // golden crescent crown
-      px(7, hy + 2, 3, 5, def.hair);
-      break;
-    case 'fighter':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(7, hy + 1, 10, 2, '#c4523b'); // bandana
-      break;
-    case 'berserker':
-      px(6, hy - 2, 12, 4, def.hair);  // wild crimson mane
-      px(8, hy + 6, 8, 3, def.hair);   // braided beard
-      px(7, hy - 1, 10, 1, '#e0b972'); // bronze brow band
-      break;
-    case 'ronin':
-      px(7, hy - 1, 10, 4, def.hair);  // silver bob
-      px(6, hy + 2, 3, 4, def.hair);
-      px(13, hy - 3, 3, 2, '#f0e6d2'); // crescent hairpin
-      px(7, hy + 7, 10, 2, '#45537a'); // indigo collar
-      break;
-    case 'shaman':
-      px(6, hy - 2, 12, 6, outline);
-      px(7, hy - 1, 10, 4, '#342f4a'); // shadow hood
-      px(9, hy + 1, 6, 2, def.hair);
-      break;
-    case 'thief':
-      px(7, hy - 1, 10, 4, def.hair);
-      px(8, hy + 5, 8, 3, '#2b5248'); // lower face mask
-      break;
-    case 'wyvern':
-      px(6, hy - 2, 12, 4, '#6e4532');
-      px(5, hy - 4, 2, 3, '#e8cfa0'); // horned helm
-      px(17, hy - 4, 2, 3, '#e8cfa0');
-      break;
-    case 'troubadour':
-      px(6, hy - 1, 12, 4, def.hair);
-      px(6, hy + 2, 3, 5, def.hair);
-      px(9, hy - 3, 6, 2, '#f5c77e'); // ribbon crown
-      break;
-    case 'bandit':
-      px(7, hy - 1, 10, 3, def.hair);
-      px(7, hy, 10, 2, '#8c2d25');    // ragged headband
-      break;
-    case 'brute':
-      px(6, hy - 2, 12, 5, darkMetal);
-      px(5, hy - 4, 2, 3, '#e6dcc5'); // brute iron horns
-      px(17, hy - 4, 2, 3, '#e6dcc5');
-      break;
-    case 'hexer':
-      px(6, hy - 3, 12, 6, '#3d2740'); // hooded cult cowl
-      px(10, hy + 3, 2, 2, '#ff6b57'); // glowing eyes
-      px(14, hy + 3, 2, 2, '#ff6b57');
-      break;
-  }
+  // Front Arm + Held Weapon
+  c.drawImage(parts.arm, 16, 19 + bob + ry);
+  c.save();
+  c.translate(19, 26 + bob + ry);
+  c.rotate(wpnKey === 'lance' ? -0.35 : wpnKey === 'sword' ? -0.55 : wpnKey === 'axe' ? -0.45 : wpnKey === 'staff' ? -0.35 : 0);
+  c.drawImage(parts.weapon, -4, -7);
+  c.restore();
 
-  // Held Weapon (right hand)
-  const wy = 14 + bob + riderY;
-  if (def.weapon === 'sword') {
-    px(17, wy - 5, 2, 10, lightMetal);
-    px(16, wy + 3, 4, 2, def.trim);
-    px(17, wy + 5, 2, 2, wood);
-  } else if (def.weapon === 'lance') {
-    px(18, wy - 9, 2, 17, wood);
-    px(17, wy - 12, 4, 4, lightMetal);
-    px(17, wy - 8, 4, 1, def.trim);
-  } else if (def.weapon === 'axe') {
-    px(17, wy - 7, 2, 14, wood);
-    px(19, wy - 7, 3, 5, darkMetal);
-    px(21, wy - 8, 2, 7, lightMetal);
-    px(16, wy - 6, 1, 3, lightMetal);
-  } else if (def.weapon === 'bow') {
-    px(17, wy - 5, 2, 11, wood);
-    px(19, wy - 4, 1, 9, '#f2e6c8');
-    px(16, wy - 6, 2, 2, wood);
-    px(16, wy + 5, 2, 2, wood);
-  } else if (def.weapon.includes('tome')) {
-    const glow = def.weapon === 'fire tome' ? '#ff8b42'
-      : def.weapon === 'ice tome' ? '#6cd4ff'
-      : def.weapon === 'bolt tome' ? '#f5df5b'
-      : def.weapon === 'holy tome' ? '#ffe899'
-      : def.weapon === 'dark tome' ? '#b078e8'
-      : '#e35d5b';
-    px(16, wy - 1, 6, 6, outline);
-    px(17, wy, 4, 4, glow);
-    px(18, wy + 1, 2, 2, '#fff4cc');
-  } else if (def.weapon === 'staff') {
-    px(18, wy - 7, 2, 15, wood);
-    px(17, wy - 9, 4, 4, '#f7d87c');
-    px(18, wy - 8, 2, 2, '#ffffff');
+  // Front Wing on flyers
+  if (parts.mount && parts.mount.wing) {
+    c.drawImage(parts.mount.wing, 0, frame === 1 ? 15 : 19);
   }
 
   c.restore();
@@ -1904,7 +2119,8 @@ function drawAnimePortrait(canvas, def, facing = 1) {
    5. GAME STATE & MAP GENERATION (GUARANTEED CONNECTED 11x11 OCTAGON BOARD)
    ============================================================================ */
 let combatMode = 'ring'; // 'classic' | 'ring'
-let selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel'];
+const MAX_PARTY = 7;
+let selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel', 'kaede', 'soren'];
 let battleNum = 1;
 let terrain = [];
 let elevation = [];
@@ -2622,8 +2838,8 @@ function drawBattleMap(now) {
       mctx.save();
       mctx.globalAlpha = 0.62;
       mctx.imageSmoothingEnabled = false;
-      const sw = s * 1.05, sh = sw * (28 / 24);
-      mctx.drawImage(sp, e.p.sx - sw / 2, e.p.sy - sh * 0.84, sw, sh);
+      const sw = s * 1.08, sh = sw * (40 / 32);
+      mctx.drawImage(sp, e.p.sx - sw / 2, e.p.sy - sh * 0.86, sw, sh);
       mctx.restore();
     } else if (e.type === 'unit') {
       const u = e.u;
@@ -2644,15 +2860,15 @@ function drawBattleMap(now) {
         mctx.stroke();
       }
 
-      // Crisp Pixel-Art Billboard Sprite!
+      // Crisp Star Ocean 2 R Pixel-Art Billboard Sprite!
       const facing = u.team === 'enemy' ? -1 : 1;
       const sp = buildPixelSprite(u, animFrame, facing);
-      const sw = s * 1.08, sh = sw * (28 / 24);
+      const sw = s * 1.12, sh = sw * (40 / 32);
 
       mctx.save();
       mctx.imageSmoothingEnabled = false;
       if (u.acted && u.team === 'player') mctx.filter = 'saturate(0.32) brightness(0.76)';
-      mctx.drawImage(sp, Math.round(e.p.sx - sw / 2), Math.round(e.p.sy - sh * 0.84 - flyHover), Math.round(sw), Math.round(sh));
+      mctx.drawImage(sp, Math.round(e.p.sx - sw / 2), Math.round(e.p.sy - sh * 0.86 - flyHover), Math.round(sw), Math.round(sh));
       mctx.restore();
 
       // Unit Number Badge (player 1..5) + Class Icon + HP Bar
@@ -2855,7 +3071,7 @@ function drawTitleBackdrop(now) {
     ctx.fill();
     const sp = buildPixelSprite(hero, frame, i > 2 ? -1 : 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sp, Math.round(px - 26), Math.round(py - 56), 52, 60);
+    ctx.drawImage(sp, Math.round(px - 26), Math.round(py - 60), 52, 65);
   });
 
   // Floating sunlit motes
@@ -3152,254 +3368,271 @@ function drawStylizedJudgementRing(ctx, w, h, now, r) {
   ctx.restore();
 }
 
-/* --- ARTICULATED FIRE EMBLEM AWAKENING / ENGAGE MULTI-LIMB BATTLE RIG --- */
-function drawHeldWeaponArticulated(ctx, u, eq, s) {
-  const kind = u.weapon || 'sword';
-  const outline = '#17191d';
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  if (kind === 'sword') {
-    // Sleek anime blade with crossguard
-    ctx.fillStyle = '#dfe8f0';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.8 * s;
-    ctx.beginPath();
-    ctx.moveTo(0, -3 * s);
-    ctx.lineTo(36 * s, -4.5 * s);
-    ctx.lineTo(44 * s, 0);
-    ctx.lineTo(36 * s, 4.5 * s);
-    ctx.lineTo(0, 3 * s);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // Fuller glint
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.4 * s;
-    ctx.beginPath(); ctx.moveTo(4 * s, -1 * s); ctx.lineTo(34 * s, -1 * s); ctx.stroke();
-    // Crossguard & pommel
-    ctx.fillStyle = u.trim || '#e5bd66';
-    ctx.fillRect(-3 * s, -9 * s, 5 * s, 18 * s);
-    ctx.strokeRect(-3 * s, -9 * s, 5 * s, 18 * s);
-    ctx.fillStyle = '#5e3c24';
-    ctx.fillRect(-11 * s, -2.2 * s, 8 * s, 4.4 * s);
-  } else if (kind === 'lance') {
-    ctx.strokeStyle = '#754d2d';
-    ctx.lineWidth = 4 * s;
-    ctx.beginPath(); ctx.moveTo(-24 * s, 0); ctx.lineTo(36 * s, 0); ctx.stroke();
-    ctx.fillStyle = '#dce6ef';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.6 * s;
-    ctx.beginPath();
-    ctx.moveTo(32 * s, -6 * s); ctx.lineTo(54 * s, 0); ctx.lineTo(32 * s, 6 * s);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = u.trim || '#e5bd66';
-    ctx.fillRect(28 * s, -5 * s, 4 * s, 10 * s);
-  } else if (kind === 'axe') {
-    ctx.strokeStyle = '#6e4729';
-    ctx.lineWidth = 4.2 * s;
-    ctx.beginPath(); ctx.moveTo(-14 * s, 0); ctx.lineTo(34 * s, 0); ctx.stroke();
-    ctx.fillStyle = '#cad5de';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.8 * s;
-    ctx.beginPath();
-    ctx.moveTo(22 * s, -2 * s);
-    ctx.quadraticCurveTo(32 * s, -18 * s, 42 * s, -12 * s);
-    ctx.quadraticCurveTo(46 * s, 0, 42 * s, 12 * s);
-    ctx.quadraticCurveTo(32 * s, 18 * s, 22 * s, 2 * s);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5 * s;
-    ctx.beginPath(); ctx.arc(33 * s, 0, 11 * s, -0.8, 0.8); ctx.stroke();
-  } else if (kind === 'bow') {
-    ctx.strokeStyle = '#825531';
-    ctx.lineWidth = 3.8 * s;
-    ctx.beginPath();
-    ctx.arc(2 * s, 0, 22 * s, -Math.PI * 0.44, Math.PI * 0.44);
-    ctx.stroke();
-    ctx.strokeStyle = '#f5ebd1';
-    ctx.lineWidth = 1.3 * s;
-    ctx.beginPath();
-    ctx.moveTo(6 * s, -21 * s); ctx.lineTo(-4 * s, 0); ctx.lineTo(6 * s, 21 * s);
-    ctx.stroke();
-    // Nocked arrow
-    ctx.strokeStyle = '#fff5cf';
-    ctx.lineWidth = 2.2 * s;
-    ctx.beginPath(); ctx.moveTo(-4 * s, 0); ctx.lineTo(28 * s, 0); ctx.stroke();
-  } else if (kind === 'staff') {
-    ctx.strokeStyle = '#7c5330';
-    ctx.lineWidth = 3.6 * s;
-    ctx.beginPath(); ctx.moveTo(-16 * s, 0); ctx.lineTo(32 * s, 0); ctx.stroke();
-    ctx.fillStyle = '#f7d87c';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.5 * s;
-    ctx.beginPath(); ctx.arc(36 * s, 0, 7 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(36 * s, 0, 3 * s, 0, Math.PI * 2); ctx.fill();
-  } else if (kind.includes('tome')) {
-    const glow = kind === 'fire tome' ? '#ff8b42'
-      : kind === 'ice tome' ? '#6cd4ff'
-      : kind === 'bolt tome' ? '#f5df5b'
-      : kind === 'holy tome' ? '#ffe899'
-      : '#b078e8';
-    ctx.save();
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = '#2d232b';
-    ctx.strokeStyle = u.trim || '#e5bd66';
-    ctx.lineWidth = 1.8 * s;
-    ctx.fillRect(6 * s, -9 * s, 14 * s, 18 * s);
-    ctx.strokeRect(6 * s, -9 * s, 14 * s, 18 * s);
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(13 * s, 0, 4.5 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
+/* --- STAR OCEAN 2 R / FF HD-2D MODULAR PIXEL-ART ARTICULATED DUEL RIG --- */
+function getDefenderGuardPose(u) {
+  if (!u) return 'guard_brace';
+  if (u.style === 'knight' || u.style === 'bulwark') return 'guard_shield';
+  const wpn = u.weapon || 'sword';
+  if (wpn.includes('tome') || wpn === 'staff' || u.style === 'hexer') return 'guard_ward';
+  if (wpn === 'sword') return 'guard_parry';
+  if (wpn === 'bow') return 'guard_duck';
+  return 'guard_brace';
 }
 
-function drawArticulatedLimb(ctx, x0, y0, ang1, len1, ang2, len2, w1, w2, col1, col2, s) {
-  const jx = x0 + Math.cos(ang1) * len1;
-  const jy = y0 + Math.sin(ang1) * len1;
-  const ex = jx + Math.cos(ang1 + ang2) * len2;
-  const ey = jy + Math.sin(ang1 + ang2) * len2;
-
-  ctx.lineCap = 'round';
-  // Upper segment with crisp anime dark outline
-  ctx.strokeStyle = '#17191d';
-  ctx.lineWidth = (w1 + 3) * s;
-  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(jx, jy); ctx.stroke();
-  ctx.strokeStyle = col1;
-  ctx.lineWidth = w1 * s;
-  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(jx, jy); ctx.stroke();
-
-  // Lower segment
-  ctx.strokeStyle = '#17191d';
-  ctx.lineWidth = (w2 + 3) * s;
-  ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(ex, ey); ctx.stroke();
-  ctx.strokeStyle = col2;
-  ctx.lineWidth = w2 * s;
-  ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(ex, ey); ctx.stroke();
-
-  return {jx, jy, ex, ey, endAng: ang1 + ang2};
+function drawArcaneWardShield(ctx, u, P, t, pulse) {
+  const wpn = u.weapon || '';
+  const col = wpn === 'fire tome' ? '#ff9d52'
+    : wpn === 'ice tome' ? '#7ce2ff'
+    : wpn === 'bolt tome' ? '#ffe870'
+    : wpn === 'holy tome' || wpn === 'staff' ? '#fff0a8'
+    : u.style === 'hexer' ? '#ff6496'
+    : '#c58cff';
+  ctx.save();
+  ctx.translate(14 * P, -14 * P);
+  ctx.globalCompositeOperation = 'lighter';
+  const r = (10.5 + Math.sin(t * 14) * 0.7) * P;
+  // Translucent glowing hexagonal Aegis ward!
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const vx = Math.cos(a) * r * 0.52;
+    const vy = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+  ctx.fillStyle = col;
+  ctx.globalAlpha = 0.22 + pulse * 0.25;
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.globalAlpha = 0.65 + pulse * 0.3;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  // Inner counter-rotating sigil diamond
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.65); ctx.lineTo(r * 0.34, 0); ctx.lineTo(0, r * 0.65); ctx.lineTo(-r * 0.34, 0);
+  ctx.closePath();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, alpha, t, scale) {
   const s = scale;
+  const P = 3.05 * s; // 1 Star Ocean sprite pixel -> crisp ~3px HD-2D scale!
+  const parts = buildStarOceanParts(u);
   const pose = rig.pose || 'idle';
   const pt = clamp(rig.poseT || 0, 0, 1);
   const stride = rig.stride || 0;
-  const eq = getEquipped(u);
+  const comboStep = rig.comboStep || 1;
+  const wpn = u.weapon || 'sword';
+  const guardFlash = rig.guardFlash || 0;
 
-  // Compute independent joint kinematics for Fire Emblem Awakening / Engage lifelike motion!
-  let torsoLean = 0;
-  let crouchY = 0;
-  let fHip = 0.22, fKnee = 0.25, bHip = -0.32, bKnee = 0.35;
-  let fSh = 0.45, fElb = -0.75, bSh = -0.35, bElb = -0.55;
-  let wpnExtraAng = -0.35;
-  let capeTrail = Math.sin(t * 3.2) * 0.14;
+  // Independent modular limb angles (in local space where +X is forward, +Y is down;
+  // arm/leg rest straight down at angle 0; negative angle swings forward/up!)
+  let torsoLean = 0.04;
+  let crouchPx = 0;
+  let fLeg = -0.18, bLeg = 0.22;
+  let fArm = -0.52, bArm = 0.22;
+  let wpnAng = wpn === 'sword' ? -0.95 : wpn === 'lance' ? -0.45 : wpn === 'axe' ? -1.18 : wpn === 'staff' ? -0.6 : 0;
+  let capeAng = 0.14 + Math.sin(t * 3.4) * 0.08;
   let headTilt = 0;
-  let wingFlap = Math.sin(t * 7.5);
+  let wingFlap = Math.sin(t * 7.2);
+  let shieldInFront = false;
 
-  const breathe = Math.sin(t * 3.4 + (u.num || 0)) * 2.2 * s;
+  const breathe = Math.sin(t * 3.4 + (u.num || 0)) * 0.6;
 
   if (pose === 'idle') {
-    torsoLean = 0.05 + Math.sin(t * 3.4) * 0.03;
-    fSh = 0.42 + Math.sin(t * 3.4) * 0.08;
-    fElb = -0.82 - Math.sin(t * 3.4) * 0.06;
-    bSh = -0.38 - Math.sin(t * 3.4) * 0.06;
-    if (u.weapon === 'bow') { fSh = -0.15; fElb = -0.1; bSh = -0.4; bElb = -0.9; wpnExtraAng = 0.1; }
-    if (u.weapon.includes('tome')) { fSh = -0.2; fElb = -0.6; bSh = -0.6; bElb = -0.5; }
-  } else if (pose === 'windup') {
-    torsoLean = -0.24 * pt;
-    crouchY = 7 * s * pt;
-    fHip = 0.45 * pt; fKnee = 0.55 * pt;
-    bHip = -0.58 * pt; bKnee = 0.55 * pt;
-    fSh = lerp(0.4, -2.05, pt); fElb = lerp(-0.8, -0.45, pt);
-    bSh = lerp(-0.35, 0.55, pt); bElb = -0.7;
-    wpnExtraAng = -0.55;
-    capeTrail = -0.45 * pt;
+    torsoLean = 0.04 + Math.sin(t * 3.4) * 0.025;
+    if (wpn === 'bow') { fArm = -1.42; bArm = -0.75; wpnAng = 0.05; }
+    else if (wpn.includes('tome')) { fArm = -0.95 + Math.sin(t * 3.4) * 0.06; bArm = 0.3; wpnAng = -0.45; }
+    else if (wpn === 'lance') { fArm = -0.72; bArm = 0.35; wpnAng = -0.58; }
+    else if (wpn === 'axe') { fArm = -0.35; bArm = 0.28; wpnAng = -1.35; }
+    else { fArm = -0.55 + Math.sin(t * 3.4) * 0.07; bArm = 0.28; }
+  } else if (pose === 'windup' || pose === 'sword_windup') {
+    torsoLean = -0.22 * pt;
+    crouchPx = 2.6 * pt;
+    fLeg = -0.48 * pt; bLeg = 0.52 * pt;
+    fArm = lerp(-0.55, -2.55, pt);
+    bArm = lerp(0.25, -0.65, pt);
+    wpnAng = -0.65;
+    capeAng = 0.45 * pt;
   } else if (pose === 'dash') {
-    torsoLean = 0.34;
-    crouchY = 4 * s + Math.abs(Math.sin(stride)) * -5 * s;
+    torsoLean = 0.32;
+    crouchPx = 1.6 + Math.abs(Math.sin(stride)) * -1.8;
     const sw = Math.sin(stride);
-    fHip = sw * 0.85; fKnee = Math.max(0.15, -Math.cos(stride) * 0.95);
-    bHip = -sw * 0.85; bKnee = Math.max(0.15, Math.cos(stride) * 0.95);
-    fSh = -0.95 - sw * 0.35; fElb = -0.55;
-    bSh = 0.75 + sw * 0.45; bElb = -0.85;
-    wpnExtraAng = -0.65;
-    capeTrail = -0.78 + Math.sin(stride * 2) * 0.14;
+    fLeg = -sw * 0.72; bLeg = sw * 0.72;
+    fArm = wpn === 'lance' ? -0.45 : -0.25 + sw * 0.35;
+    bArm = -0.65 - sw * 0.35;
+    wpnAng = wpn === 'lance' ? -1.05 : -0.9;
+    capeAng = 0.78 + Math.sin(stride * 2) * 0.12;
     wingFlap = Math.sin(t * 16);
   } else if (pose === 'leap') {
-    torsoLean = 0.22 - pt * 0.15;
-    fHip = 0.65; fKnee = 0.85;
-    bHip = -0.75; bKnee = 0.45;
-    fSh = lerp(-2.2, 0.25, pt); fElb = lerp(-0.4, -0.15, pt);
-    bSh = -1.1; bElb = -0.6;
-    wpnExtraAng = lerp(-0.8, 0.35, pt);
-    capeTrail = -0.9;
+    torsoLean = 0.16 - pt * 0.14;
+    fLeg = -0.55; bLeg = 0.65;
+    fArm = lerp(-2.7, -1.2, pt);
+    bArm = -1.9;
+    wpnAng = lerp(-0.6, 0.25, pt);
+    capeAng = 0.92;
     wingFlap = Math.sin(t * 18);
-  } else if (pose === 'swing' || pose === 'cleave') {
+  } else if (pose === 'sword_sweep' || pose === 'swing') {
+    // Wide Star Ocean crescent sword sweep (alternates overhead-down and low-up on combos!)
     const ease = 1 - Math.pow(1 - pt, 3);
+    const reverse = comboStep % 2 === 0;
     torsoLean = lerp(-0.22, 0.36, ease);
-    crouchY = 5 * s * Math.sin(pt * Math.PI);
-    fHip = 0.52; fKnee = 0.48;
-    bHip = -0.68; bKnee = 0.32;
-    fSh = lerp(-2.15, 0.68, ease);
-    fElb = lerp(-0.55, -0.05, ease);
-    bSh = lerp(0.5, -1.15, ease);
-    bElb = -0.5;
-    wpnExtraAng = lerp(-0.6, 0.42, ease);
-    capeTrail = -0.65;
-  } else if (pose === 'thrust') {
+    crouchPx = 2.0 * Math.sin(pt * Math.PI);
+    fLeg = -0.58; bLeg = 0.66;
+    fArm = reverse ? lerp(-0.15, -2.55, ease) : lerp(-2.75, -0.12, ease);
+    bArm = lerp(-0.65, 0.75, ease);
+    wpnAng = reverse ? lerp(0.35, -0.45, ease) : lerp(-0.55, 0.42, ease);
+    capeAng = 0.68;
+  } else if (pose === 'lance_coil') {
+    // Coiled low cavalry/spear draw before explosive linear piercing thrust!
+    torsoLean = 0.24 * pt;
+    crouchPx = 3.8 * pt;
+    fLeg = -0.62 * pt; bLeg = 0.72 * pt;
+    fArm = lerp(-0.7, 0.55, pt);
+    bArm = lerp(0.3, -1.05, pt);
+    wpnAng = lerp(-0.6, -2.08, pt); // keeps spear tip aimed dead-level forward!
+    capeAng = 0.65 * pt;
+  } else if (pose === 'lance_thrust' || pose === 'thrust') {
+    // Explosive horizontal piercing lance lunge!
     const ease = 1 - Math.pow(1 - pt, 3);
-    torsoLean = lerp(-0.18, 0.42, ease);
-    crouchY = 6 * s;
-    fHip = 0.68; fKnee = 0.52;
-    bHip = -0.82; bKnee = 0.22;
-    fSh = lerp(-0.85, -0.04, ease);
-    fElb = lerp(-1.25, 0.05, ease);
-    bSh = -0.95; bElb = -0.65;
-    wpnExtraAng = 0.02;
-    capeTrail = -0.75;
+    torsoLean = lerp(0.22, 0.44, ease);
+    crouchPx = 3.6;
+    fLeg = -0.78; bLeg = 0.88;
+    fArm = lerp(0.45, -1.56, ease);
+    bArm = 0.85;
+    wpnAng = lerp(-2.0, -0.02, ease); // drives blade dead-straight into target!
+    capeAng = 0.88;
+  } else if (pose === 'axe_hoist') {
+    // Heavy two-handed overhead axe hoist!
+    torsoLean = -0.26 * pt;
+    crouchPx = 2.2 * pt;
+    fLeg = -0.42 * pt; bLeg = 0.5 * pt;
+    fArm = lerp(-0.4, -3.05, pt);
+    bArm = lerp(0.25, -2.75, pt);
+    wpnAng = lerp(-1.2, -0.35, pt);
+    capeAng = 0.5 * pt;
+  } else if (pose === 'axe_slam' || pose === 'cleave') {
+    // Crushing two-handed downward overhead slam!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.26, 0.46, ease);
+    crouchPx = lerp(0, 4.2, ease);
+    fLeg = -0.68; bLeg = 0.74;
+    fArm = lerp(-3.05, -0.32, ease);
+    bArm = lerp(-2.75, -0.48, ease);
+    wpnAng = lerp(-0.35, 0.25, ease);
+    capeAng = 0.72;
   } else if (pose === 'bow_draw') {
-    torsoLean = -0.1;
-    crouchY = 3 * s;
-    fHip = 0.35; fKnee = 0.32; bHip = -0.45; bKnee = 0.32;
-    fSh = -0.08; fElb = 0.04;
-    bSh = lerp(-0.2, -2.55, pt); bElb = lerp(-0.4, 1.35, pt);
-    wpnExtraAng = 0.04;
-  } else if (pose === 'cast') {
-    torsoLean = -0.08 + pt * 0.24;
-    fHip = 0.16; fKnee = 0.28; bHip = -0.22; bKnee = 0.45;
-    fSh = lerp(-1.35, -0.12, pt); fElb = lerp(-0.9, -0.08, pt);
-    bSh = lerp(-1.6, -0.45, pt); bElb = -0.35;
-    capeTrail = -0.55 + Math.sin(t * 9) * 0.18;
-    headTilt = -0.08;
-  } else if (pose === 'hit') {
-    torsoLean = -0.38 * Math.sin(pt * Math.PI);
-    crouchY = 6 * s * Math.sin(pt * Math.PI);
-    fHip = 0.42; fKnee = 0.68; bHip = -0.35; bKnee = 0.55;
-    fSh = -0.95; fElb = -0.8; bSh = -1.25; bElb = -0.4;
-    headTilt = -0.25 * Math.sin(pt * Math.PI);
-    capeTrail = 0.45;
-  } else if (pose === 'evade') {
+    // Crisp archer pull-back stance
+    torsoLean = -0.10;
+    crouchPx = 1.6;
+    fLeg = -0.46; bLeg = 0.48;
+    fArm = -1.52;
+    bArm = lerp(-1.25, 0.85, pt);
+    wpnAng = 0.02;
+    capeAng = 0.28;
+  } else if (pose === 'throw_hurl') {
+    // Twisting athletic overhand weapon hurl
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.24, 0.34, ease);
+    fLeg = -0.56; bLeg = 0.62;
+    fArm = lerp(-2.8, -0.95, ease);
+    bArm = lerp(-0.8, 0.85, ease);
+    wpnAng = lerp(-0.4, 0.3, ease);
+    capeAng = 0.64;
+  } else if (pose === 'cast_charge' || pose === 'cast') {
+    // Levitating channeling pose with arms spread skyward
+    torsoLean = -0.10 + pt * 0.16;
+    fLeg = -0.15; bLeg = 0.32;
+    fArm = lerp(-1.2, -2.35, pt);
+    bArm = lerp(-0.8, -2.05, pt);
+    wpnAng = -0.35;
+    capeAng = 0.55 + Math.sin(t * 10) * 0.16;
+    headTilt = -0.10;
+  } else if (pose === 'cast_release') {
+    // Thrusting both hands forward to unleash spell particles!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.04, 0.24, ease);
+    fLeg = -0.32; bLeg = 0.46;
+    fArm = lerp(-2.3, -1.45, ease);
+    bArm = lerp(-2.0, -1.25, ease);
+    wpnAng = 0.05;
+    capeAng = 0.72;
+  } else if (pose === 'guard_shield') {
+    // Knight / Bulwark plants tower shield forward & braces low!
+    torsoLean = -0.06;
+    crouchPx = 2.8;
+    fLeg = -0.55; bLeg = 0.58;
+    bArm = -1.35;
+    fArm = -0.35;
+    wpnAng = -1.15;
+    shieldInFront = true;
+    capeAng = 0.32;
+  } else if (pose === 'guard_parry') {
+    // Sword / Katana / Outlaw raises blade diagonally across chest in a crisp cross-parry!
+    torsoLean = -0.16;
+    crouchPx = 2.2;
+    fLeg = -0.52; bLeg = 0.56;
+    fArm = -1.88;
+    bArm = -0.85;
+    wpnAng = 0.78;
+    capeAng = 0.38;
+  } else if (pose === 'guard_brace') {
+    // Lance / Axe / Flyers brace weapon haft diagonally across torso!
+    torsoLean = -0.12;
+    crouchPx = 3.2;
+    fLeg = -0.64; bLeg = 0.68;
+    fArm = -1.62;
+    bArm = -0.68;
+    wpnAng = 0.92;
+    wingFlap = -0.65; // wings swept forward in defensive bank!
+    capeAng = 0.42;
+  } else if (pose === 'guard_ward') {
+    // Mages / Clerics / Hexer extend palms & raise glowing hexagonal arcane barrier!
+    torsoLean = -0.08;
+    crouchPx = 1.2;
+    fLeg = -0.35; bLeg = 0.42;
+    fArm = -1.48;
+    bArm = -1.18;
+    wpnAng = -0.35;
+    capeAng = 0.45 + Math.sin(t * 10) * 0.1;
+  } else if (pose === 'guard_duck') {
+    // Archers drop low into agile ready-to-spring guard
+    torsoLean = 0.24;
+    crouchPx = 4.4;
+    fLeg = -0.68; bLeg = 0.72;
+    fArm = -1.15; bArm = 0.45;
+    wpnAng = -0.45;
+    capeAng = 0.55;
+  } else if (pose === 'evade' || pose === 'evade_flip') {
     torsoLean = -0.32;
-    crouchY = 9 * s;
-    fHip = -0.4; fKnee = 0.9; bHip = 0.35; bKnee = 0.85;
-    fSh = 0.6; fElb = -1.1; bSh = -0.9; bElb = -0.8;
-    capeTrail = 0.6;
+    crouchPx = 3.8;
+    fLeg = 0.35; bLeg = -0.45;
+    fArm = -2.1; bArm = 0.75;
+    capeAng = -0.45;
+  } else if (pose === 'hit') {
+    const rec = Math.sin(pt * Math.PI);
+    torsoLean = -0.38 * rec;
+    crouchPx = 2.8 * rec;
+    fLeg = -0.35; bLeg = 0.45;
+    fArm = -2.05; bArm = 0.85;
+    headTilt = -0.24 * rec;
+    capeAng = -0.38;
   } else if (pose === 'defeat') {
-    torsoLean = 0.52;
-    crouchY = 18 * s;
-    fHip = 1.1; fKnee = 1.4; bHip = 0.6; bKnee = 1.3;
-    fSh = 0.9; fElb = -0.3; bSh = 0.7; bElb = -0.2;
-    headTilt = 0.35;
+    torsoLean = 0.56;
+    crouchPx = 8.5;
+    fLeg = -0.85; bLeg = -0.35;
+    fArm = 0.55; bArm = 0.4;
+    headTilt = 0.32;
   }
 
   const y = groundY + offY;
 
   ctx.save();
-  // Dynamic ground contact shadow
+  // Ground contact shadow
   const airH = Math.max(0, groundY - y);
   const shScale = clamp(1 - airH / 160, 0.45, 1);
   ctx.fillStyle = `rgba(12,20,16,${0.44 * shScale})`;
@@ -3411,244 +3644,305 @@ function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, al
   ctx.translate(x, y);
   if (facing < 0) ctx.scale(-1, 1);
   if (flash > 0) ctx.filter = 'brightness(3.0) contrast(1.4)';
+  ctx.imageSmoothingEnabled = false;
 
-  const outline = '#17191d';
-  let riderOffY = 0;
+  let riderOffPx = 0;
 
-  // --- ARTICULATED MOUNTS (WARHORSE / PEGASUS / WYVERN) ---
-  if (u.horse || u.fly) {
-    riderOffY = -20 * s;
-    const isPegasus = u.style === 'pegasus' || u.style === 'valkyrie';
-    const gallop = pose === 'dash' || pose === 'swing' || pose === 'thrust' ? Math.sin(stride) : Math.sin(t * 4) * 0.16;
+  // --- 1. MODULAR PIXEL MOUNT (HORSE / PEGASUS / WYVERN) ---
+  if (parts.mount) {
+    riderOffPx = -7.5;
+    const gallop = (pose === 'dash' || pose === 'sword_sweep' || pose === 'lance_thrust' || pose === 'axe_slam')
+      ? Math.sin(stride) : Math.sin(t * 4.2) * 0.18;
 
-    // Back Wing (for Pegasus / Wyvern)
-    if (u.fly) {
+    // Back Wing (Pegasus / Wyvern)
+    if (parts.mount.wing) {
       ctx.save();
-      ctx.translate(-4 * s, -36 * s);
-      ctx.rotate(-0.45 + wingFlap * 0.55);
-      ctx.fillStyle = isPegasus ? '#dce8f5' : '#632924';
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 1.8 * s;
-      ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.quadraticCurveTo(-24 * s, -32 * s, -44 * s, -12 * s);
-      ctx.quadraticCurveTo(-24 * s, 4 * s, 0, 8 * s);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.translate(-3 * P, -15 * P);
+      ctx.rotate(-0.35 + wingFlap * 0.52);
+      ctx.drawImage(parts.mount.wing, -15 * P, -8 * P, 18 * P, 14 * P);
       ctx.restore();
     }
-
-    // Mount Legs (4 independently galloping jointed legs for horses, clawed legs for flyers)
+    // Back Horse Legs
     if (u.horse) {
-      const mCol = u.mount || '#8b5738';
-      drawArticulatedLimb(ctx, -14 * s, -24 * s, Math.PI * 0.5 + gallop * 0.7, 13 * s, -0.35 - gallop * 0.4, 12 * s, 5, 4, mCol, '#362720', s);
-      drawArticulatedLimb(ctx, 14 * s, -24 * s, Math.PI * 0.5 - gallop * 0.75, 13 * s, 0.45 + gallop * 0.35, 12 * s, 5, 4, mCol, '#362720', s);
+      ctx.save(); ctx.translate(-7 * P, -9 * P); ctx.rotate(gallop * 0.55);
+      ctx.drawImage(parts.mount.leg, -2.5 * P, -1 * P, 5 * P, 10 * P); ctx.restore();
+      ctx.save(); ctx.translate(6 * P, -9 * P); ctx.rotate(-gallop * 0.58);
+      ctx.drawImage(parts.mount.leg, -2.5 * P, -1 * P, 5 * P, 10 * P); ctx.restore();
     }
-
     // Mount Body
-    ctx.fillStyle = u.mount || '#8b5738';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 2 * s;
-    ctx.beginPath();
-    ctx.ellipse(0, -28 * s, 24 * s, 12 * s, 0, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-
-    // Mount Neck & Head
-    const neckBob = Math.sin(stride || t * 3.5) * 3 * s;
-    ctx.beginPath();
-    ctx.moveTo(15 * s, -32 * s);
-    ctx.quadraticCurveTo(24 * s, -48 * s + neckBob, 32 * s, -42 * s + neckBob);
-    ctx.lineTo(36 * s, -35 * s + neckBob);
-    ctx.lineTo(24 * s, -30 * s + neckBob);
-    ctx.lineTo(18 * s, -22 * s);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-
+    const bodyBob = Math.sin(stride || t * 3.8) * 0.7 * P;
+    ctx.drawImage(parts.mount.body, -14 * P, -21 * P + bodyBob, 28 * P, 18 * P);
     // Front Horse Legs
     if (u.horse) {
-      const mCol = u.mount || '#8b5738';
-      drawArticulatedLimb(ctx, -10 * s, -22 * s, Math.PI * 0.5 - gallop * 0.65, 13 * s, -0.3 + gallop * 0.35, 12 * s, 5.5, 4.2, mCol, '#2e211a', s);
-      drawArticulatedLimb(ctx, 17 * s, -22 * s, Math.PI * 0.5 + gallop * 0.7, 13 * s, 0.4 - gallop * 0.35, 12 * s, 5.5, 4.2, mCol, '#2e211a', s);
-    }
-
-    // Front Wing (articulated sweeping wing!)
-    if (u.fly) {
-      ctx.save();
-      ctx.translate(-2 * s, -34 * s);
-      ctx.rotate(-0.2 + wingFlap * 0.65);
-      ctx.fillStyle = isPegasus ? (u.style === 'valkyrie' ? '#faf0f6' : '#f2f8ff') : '#8f3f36';
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 2 * s;
-      ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.quadraticCurveTo(-22 * s, -36 * s, -48 * s, -14 * s);
-      ctx.quadraticCurveTo(-24 * s, 8 * s, 0, 10 * s);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.translate(-4 * P, -8.5 * P); ctx.rotate(-gallop * 0.52);
+      ctx.drawImage(parts.mount.leg, -2.5 * P, -1 * P, 5 * P, 10 * P); ctx.restore();
+      ctx.save(); ctx.translate(8.5 * P, -8.5 * P); ctx.rotate(gallop * 0.56);
+      ctx.drawImage(parts.mount.leg, -2.5 * P, -1 * P, 5 * P, 10 * P); ctx.restore();
     }
   }
 
-  // --- ARTICULATED HUMAN / HERO BODY ---
+  // --- 2. MODULAR STAR OCEAN 2 R PIXEL BODY ---
   const hipX = 0;
-  const hipY = -28 * s + crouchY + breathe * 0.45 + riderOffY;
+  const hipY = (-10.5 + crouchPx + breathe * 0.4 + riderOffPx) * P;
 
-  // Dynamic Flowing Cape behind body
+  // Flowing Pixel Cape behind torso
   ctx.save();
-  ctx.translate(hipX - 4 * s, hipY - 18 * s);
-  ctx.rotate(torsoLean + capeTrail);
-  ctx.fillStyle = u.cape || u.c;
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 1.8 * s;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(-18 * s, 12 * s, -24 * s, 32 * s);
-  ctx.lineTo(-4 * s, 30 * s);
-  ctx.quadraticCurveTo(2 * s, 14 * s, 4 * s, 4 * s);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
+  ctx.translate(hipX - 2.5 * P, hipY - 9.5 * P);
+  ctx.rotate(torsoLean + capeAng);
+  ctx.drawImage(parts.cape, -8.5 * P, -2 * P, 12 * P, 18 * P);
   ctx.restore();
 
-  // Back Leg (independent hip + knee joints, foot units only)
-  if (!u.horse && !u.fly) {
-    drawArticulatedLimb(ctx, hipX - 3 * s, hipY, Math.PI * 0.5 + bHip, 15 * s, bKnee, 14 * s, 6.2, 5.4, '#2f3538', '#3c2e26', s);
-  }
-
-  // Torso Pivot
-  ctx.save();
-  ctx.translate(hipX, hipY);
-  ctx.rotate(torsoLean);
-
-  const shY = -20 * s;
-
-  // Back Arm (independent shoulder & elbow + optional Shield!)
-  const backHand = drawArticulatedLimb(ctx, -3 * s, shY + 2 * s, Math.PI * 0.5 + bSh, 12 * s, bElb, 11 * s, 5.2, 4.4, u.c, u.skin, s);
-  if (u.style === 'knight' || u.style === 'bulwark') {
+  // Back Pixel Leg (foot units)
+  if (!parts.mount) {
     ctx.save();
-    ctx.translate(backHand.ex, backHand.ey);
-    ctx.fillStyle = u.style === 'bulwark' ? '#2c343a' : '#cfd8e0';
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 2 * s;
-    ctx.beginPath();
-    ctx.moveTo(-7 * s, -12 * s); ctx.lineTo(7 * s, -12 * s); ctx.lineTo(6 * s, 6 * s); ctx.lineTo(0, 14 * s); ctx.lineTo(-6 * s, 6 * s);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = u.trim;
-    ctx.fillRect(-2 * s, -9 * s, 4 * s, 16 * s);
+    ctx.translate(hipX - 1.5 * P, hipY);
+    ctx.rotate(bLeg);
+    ctx.drawImage(parts.leg, -3 * P, -1 * P, 6 * P, 12 * P);
     ctx.restore();
   }
 
-  // Torso Armor / Tunic
-  ctx.fillStyle = u.c;
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 2 * s;
-  ctx.beginPath();
-  ctx.moveTo(-8 * s, -22 * s);
-  ctx.lineTo(9 * s, -22 * s);
-  ctx.lineTo(7 * s, 2 * s);
-  ctx.lineTo(-7 * s, 2 * s);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-
-  // Trim / Belt / Pauldron
-  ctx.fillStyle = u.trim;
-  ctx.fillRect(-7.5 * s, -5 * s, 15 * s, 4 * s);
-  ctx.beginPath(); ctx.arc(4 * s, shY + 1 * s, 5.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  // Head + Expressive Anime Face + Signature Headgear
-  ctx.save();
-  ctx.translate(1 * s, -26 * s);
-  ctx.rotate(headTilt - torsoLean * 0.35);
-
-  // Back long hair
-  if (['mira','celica','odette','noel','elowen','vesper','isolde','talia','kaede','lyra'].includes(u.id)) {
-    ctx.fillStyle = u.hair;
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.6 * s;
-    ctx.beginPath();
-    ctx.ellipse(-6 * s, -4 * s, 9 * s, 13 * s, 0.25, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-  }
-
-  // Face oval
-  ctx.fillStyle = u.skin;
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 1.8 * s;
-  ctx.beginPath();
-  ctx.arc(0, -8 * s, 10.5 * s, 0, Math.PI * 2);
-  ctx.fill(); ctx.stroke();
-
-  // Anime Eye (side-3/4 profile facing right)
-  if (u.style !== 'knight' && u.style !== 'bulwark' && u.style !== 'hexer') {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.ellipse(4.5 * s, -8 * s, 3 * s, 2.6 * s, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = u.eye;
-    ctx.beginPath(); ctx.arc(5.2 * s, -8 * s, 1.8 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(4.6 * s, -9 * s, 0.8 * s, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Hair Crown & Class Headgear
-  ctx.fillStyle = u.hair;
-  ctx.beginPath();
-  ctx.arc(-1 * s, -11 * s, 10.8 * s, Math.PI * 0.92, Math.PI * 2.08);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-
-  if (u.style === 'mage') {
-    ctx.fillStyle = u.c;
-    ctx.beginPath(); ctx.ellipse(0, -16 * s, 17 * s, 4 * s, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-10 * s, -17 * s); ctx.lineTo(-4 * s, -34 * s); ctx.lineTo(10 * s, -17 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (u.style === 'knight' || u.style === 'bulwark') {
-    ctx.fillStyle = u.style === 'bulwark' ? '#364047' : '#cfd8e0';
-    ctx.beginPath(); ctx.arc(0, -9 * s, 11.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = u.style === 'bulwark' ? '#e5b85c' : '#263038';
-    ctx.fillRect(1 * s, -10 * s, 10 * s, 3 * s);
-    ctx.fillStyle = u.style === 'bulwark' ? '#e5b85c' : '#c94c44';
-    ctx.beginPath(); ctx.ellipse(-2 * s, -22 * s, 6 * s, 4 * s, -0.2, 0, Math.PI * 2); ctx.fill();
-  } else if (u.style === 'lord' || u.style === 'sage' || u.style === 'valkyrie') {
-    ctx.fillStyle = u.trim;
-    ctx.fillRect(-9 * s, -16 * s, 19 * s, 2.8 * s);
-  } else if (u.style === 'archer' || u.style === 'shaman' || u.style === 'hexer' || u.style === 'nomad') {
-    ctx.fillStyle = u.style === 'archer' ? '#4d7042' : u.style === 'nomad' ? '#2a6366' : u.cape;
-    ctx.beginPath(); ctx.arc(-2 * s, -10 * s, 12.2 * s, Math.PI * 0.72, Math.PI * 2.05); ctx.fill(); ctx.stroke();
-    if (u.style === 'hexer') {
-      ctx.fillStyle = '#ff6b52';
-      ctx.beginPath(); ctx.arc(4.5 * s, -8 * s, 2 * s, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (u.style === 'cleric' || u.style === 'oracle') {
-    ctx.fillStyle = u.style === 'oracle' ? '#2c3254' : '#f3ece0';
-    ctx.beginPath(); ctx.arc(-2 * s, -11 * s, 12 * s, Math.PI * 0.78, Math.PI * 2.02); ctx.fill(); ctx.stroke();
-  } else if (u.style === 'wyvern' || u.style === 'brute') {
-    ctx.fillStyle = '#ead9b7';
-    ctx.beginPath(); ctx.moveTo(0, -17 * s); ctx.lineTo(8 * s, -27 * s); ctx.lineTo(5 * s, -15 * s); ctx.fill(); ctx.stroke();
-  } else if (u.style === 'berserker') {
-    ctx.fillStyle = u.hair;
-    ctx.beginPath(); ctx.moveTo(2 * s, -2 * s); ctx.lineTo(10 * s, 2 * s); ctx.lineTo(4 * s, 6 * s); ctx.closePath(); ctx.fill();
-  } else if (u.style === 'thief') {
-    ctx.fillStyle = '#2b5248';
-    ctx.fillRect(-1 * s, -6 * s, 11 * s, 5 * s);
-  }
-  ctx.restore(); // end head
-
-  // Front Leg (drawn in front of lower tunic for foot units)
-  ctx.restore(); // temporarily exit torso rotate so front leg attaches cleanly at hip
-  if (!u.horse && !u.fly) {
-    drawArticulatedLimb(ctx, hipX + 3 * s, hipY, Math.PI * 0.5 + fHip, 15 * s, fKnee, 14 * s, 6.4, 5.6, '#394347', '#4a382e', s);
-  } else {
-    // Rider boot tucked into stirrup
-    drawArticulatedLimb(ctx, hipX + 2 * s, hipY, Math.PI * 0.42, 11 * s, 0.75, 10 * s, 5.5, 4.8, '#394347', '#4a382e', s);
-  }
-
-  // Front Weapon Arm (re-enter torso pivot so weapon arm sits crisply in foreground!)
+  // Enter Torso Pivot
   ctx.save();
   ctx.translate(hipX, hipY);
   ctx.rotate(torsoLean);
-  const frontHand = drawArticulatedLimb(ctx, 4 * s, shY + 2 * s, Math.PI * 0.5 + fSh, 12.5 * s, fElb, 11.5 * s, 5.6, 4.6, u.c, u.skin, s);
 
-  // Held Weapon articulated right from the hand joint!
+  // Back Pixel Arm (behind torso, unless shield guard moves it forward)
+  if (!shieldInFront) {
+    ctx.save();
+    ctx.translate(-2 * P, -9.5 * P);
+    ctx.rotate(bArm);
+    ctx.drawImage(parts.arm, -3 * P, -1 * P, 6 * P, 11 * P);
+    if (u.style === 'knight' || u.style === 'bulwark') {
+      ctx.drawImage(parts.shield, -5 * P, 2 * P, 10 * P, 14 * P);
+    }
+    ctx.restore();
+  }
+
+  // Pixel Torso
+  ctx.drawImage(parts.torso, -7 * P, -12 * P, 14 * P, 14 * P);
+
+  // Pixel Head (independent subtle counter-tilt so face stays expressive!)
   ctx.save();
-  ctx.translate(frontHand.ex, frontHand.ey);
-  ctx.rotate(frontHand.endAng + wpnExtraAng);
-  drawHeldWeaponArticulated(ctx, u, eq, s);
+  ctx.translate(0.5 * P, -11 * P);
+  ctx.rotate(headTilt - torsoLean * 0.35);
+  ctx.drawImage(parts.head, -9 * P, -14 * P, 18 * P, 18 * P);
   ctx.restore();
 
-  ctx.restore(); // end torso weapon arm
+  ctx.restore(); // exit torso pivot briefly for front leg
+
+  // Front Pixel Leg
+  if (!parts.mount) {
+    ctx.save();
+    ctx.translate(hipX + 1.5 * P, hipY);
+    ctx.rotate(fLeg);
+    ctx.drawImage(parts.leg, -3 * P, -1 * P, 6 * P, 12 * P);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(hipX + 1 * P, hipY);
+    ctx.rotate(-0.35);
+    ctx.drawImage(parts.leg, -3 * P, -1 * P, 6 * P, 11 * P);
+    ctx.restore();
+  }
+
+  // Re-enter Torso Pivot for Foreground Weapon Arm + Held Pixel Weapon!
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(torsoLean);
+
+  ctx.save();
+  ctx.translate(2 * P, -9.5 * P);
+  ctx.rotate(fArm);
+  ctx.drawImage(parts.arm, -3 * P, -1 * P, 6 * P, 11 * P);
+  // Held Star Ocean Pixel Weapon attached directly to hand joint!
+  ctx.save();
+  ctx.translate(0, 8.2 * P);
+  ctx.rotate(Math.PI * 0.5 + wpnAng);
+  ctx.drawImage(parts.weapon, -4 * P, -7 * P, 24 * P, 14 * P);
+  ctx.restore();
+  ctx.restore();
+
+  // Planted Tower Shield IN FRONT when Knight / Bulwark blocks!
+  if (shieldInFront && (u.style === 'knight' || u.style === 'bulwark')) {
+    ctx.save();
+    ctx.translate(7.5 * P, -7 * P);
+    ctx.rotate(-0.08);
+    ctx.drawImage(parts.shield, -5 * P, -7 * P, 10 * P, 14 * P);
+    if (guardFlash > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255,244,190,${guardFlash * 0.9})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(3 * P, 0, 9.5 * P, -0.9, 0.9);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Sword / Weapon Parry Clang Glint!
+  if ((pose === 'guard_parry' || pose === 'guard_brace') && guardFlash > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(9 * P, -11 * P);
+    ctx.strokeStyle = `rgba(255,248,210,${guardFlash * 0.95})`;
+    ctx.lineWidth = 2.5;
+    const gr = (5 + (1 - guardFlash) * 7) * P;
+    ctx.beginPath(); ctx.moveTo(-gr, -gr * 0.4); ctx.lineTo(gr, gr * 0.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-gr * 0.35, gr); ctx.lineTo(gr * 0.35, -gr); ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore(); // end foreground weapon arm
+
+  // Front Wing on Flyers (drawn over saddle/legs for true 3D depth)
+  if (parts.mount && parts.mount.wing) {
+    ctx.save();
+    ctx.translate(-1 * P, -13 * P);
+    ctx.rotate(-0.15 + wingFlap * 0.62);
+    ctx.drawImage(parts.mount.wing, -15 * P, -8 * P, 18 * P, 14 * P);
+    ctx.restore();
+  }
+
+  // Hexagonal Arcane Ward Barrier in front of defending Mages / Clerics / Hexers!
+  if (pose === 'guard_ward') {
+    drawArcaneWardShield(ctx, u, P, t, guardFlash);
+  }
+
   ctx.restore(); // end fighter root
+}
+
+/* --- LIGHTWEIGHT 60 FPS PARTICLE MAGIC & WEAPON VFX ENGINE --- */
+function spawnMagicParticle(p) {
+  if (!duelState) return;
+  if (duelState.particles.length >= 160) duelState.particles.shift();
+  duelState.particles.push({
+    x: p.x, y: p.y,
+    vx: p.vx || 0, vy: p.vy || 0,
+    grav: p.grav || 0,
+    drag: p.drag || 0.96,
+    r: p.r || 4,
+    col: p.col || '#ffe899',
+    life: 1,
+    decay: p.decay || 0.036,
+    shape: p.shape || 'orb', // 'orb' | 'diamond' | 'star' | 'spark' | 'chunk'
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.28,
+    additive: p.additive !== false,
+    targetX: p.targetX, targetY: p.targetY
+  });
+}
+
+function spawnShockwave(x, y, col, maxR = 64, tilt = 1, dur = 320) {
+  if (!duelState) return;
+  if (duelState.shockwaves.length >= 12) duelState.shockwaves.shift();
+  duelState.shockwaves.push({x, y, col, maxR, tilt, t0: performance.now(), dur});
+}
+
+function spawnSpellImpactParticles(kind, x, y, casterX, casterY) {
+  if (!duelState) return;
+  if (kind === 'fire') {
+    spawnShockwave(x, y, '#ff9842', 78, 1, 340);
+    spawnShockwave(x, y, '#fff1a8', 48, 1, 240);
+    for (let i = 0; i < 34; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.8 + Math.random() * 6.4;
+      spawnMagicParticle({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.8, grav: -0.06, drag: 0.94,
+        r: 2.5 + Math.random() * 5.2,
+        col: i % 3 === 0 ? '#fff6bd' : i % 2 === 0 ? '#ff9438' : '#e64222',
+        decay: 0.028 + Math.random() * 0.025, shape: i % 4 === 0 ? 'spark' : 'orb'
+      });
+    }
+  } else if (kind === 'frost') {
+    spawnShockwave(x, y, '#7ce0ff', 72, 1, 320);
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 2.0 + Math.random() * 6.0;
+      spawnMagicParticle({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2, grav: 0.14, drag: 0.96,
+        r: 3 + Math.random() * 4.5,
+        col: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#9beeff' : '#42b8f5',
+        decay: 0.028 + Math.random() * 0.02, shape: 'diamond'
+      });
+    }
+  } else if (kind === 'lightning') {
+    spawnShockwave(x, y + 18, '#ffef85', 86, 0.38, 300);
+    spawnShockwave(x, y, '#ffffff', 54, 1, 220);
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 3.2 + Math.random() * 7.5;
+      spawnMagicParticle({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.4, grav: 0.24, drag: 0.95,
+        r: 2.5 + Math.random() * 3.2,
+        col: i % 2 === 0 ? '#ffffff' : '#ffe95c',
+        decay: 0.042 + Math.random() * 0.025, shape: 'spark'
+      });
+    }
+  } else if (kind === 'dark' || kind === 'eclipse') {
+    spawnShockwave(x, y, '#b86bff', 82, 1, 360);
+    spawnShockwave(x, y, '#ff5c94', 50, 1, 260);
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.6 + Math.random() * 5.6;
+      spawnMagicParticle({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.94,
+        r: 3 + Math.random() * 4.8,
+        col: i % 3 === 0 ? '#f4ccff' : i % 2 === 0 ? '#9e4be6' : '#57228c',
+        decay: 0.026 + Math.random() * 0.02, shape: i % 3 === 0 ? 'star' : 'orb'
+      });
+    }
+  } else if (kind === 'drain') {
+    spawnShockwave(x, y, '#e64d88', 60, 1, 300);
+    // Stream luminous soul-drain orbs from target back into the caster!
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2;
+      spawnMagicParticle({
+        x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 18,
+        vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5 - 2,
+        drag: 0.92, r: 3.5 + Math.random() * 3.2,
+        col: i % 2 === 0 ? '#ff70a6' : '#7cf5b5',
+        decay: 0.022, shape: 'orb',
+        targetX: casterX, targetY: casterY
+      });
+    }
+  } else if (kind === 'holy') {
+    spawnShockwave(x, y + 14, '#ffe88c', 88, 0.36, 360);
+    for (let i = 0; i < 28; i++) {
+      spawnMagicParticle({
+        x: x + (Math.random() - 0.5) * 62, y: y + 18 - Math.random() * 44,
+        vx: (Math.random() - 0.5) * 1.4, vy: -1.6 - Math.random() * 3.6,
+        drag: 0.98, r: 3.2 + Math.random() * 4,
+        col: i % 2 === 0 ? '#ffffff' : '#ffe378',
+        decay: 0.024 + Math.random() * 0.018, shape: 'star'
+      });
+    }
+  } else if (kind === 'wave') {
+    spawnShockwave(x, y, '#a8ffd0', 68, 1, 300);
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 2.4 + Math.random() * 5.6;
+      spawnMagicParticle({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, drag: 0.94,
+        r: 3 + Math.random() * 3.5,
+        col: i % 2 === 0 ? '#fff6bd' : '#7ef2b8',
+        decay: 0.032, shape: 'diamond'
+      });
+    }
+  } else if (kind === 'cleave') {
+    // Heavy Axe ground-crushing shockwave & stone chunks!
+    spawnShockwave(x, y + 20, '#ffd88a', 76, 0.35, 300);
+    for (let i = 0; i < 16; i++) {
+      spawnMagicParticle({
+        x: x + (Math.random() - 0.5) * 24, y: y + 16,
+        vx: (Math.random() - 0.5) * 6.5, vy: -2.8 - Math.random() * 4.5,
+        grav: 0.32, drag: 0.98, r: 3 + Math.random() * 3.2,
+        col: i % 2 === 0 ? '#a89678' : '#70604c',
+        decay: 0.032, shape: 'chunk', additive: false
+      });
+    }
+  } else if (kind === 'thrust') {
+    spawnShockwave(x, y, '#e8f6ff', 58, 0.55, 240);
+  }
 }
 
 function drawDuelFrame(now) {
@@ -3748,21 +4042,48 @@ function drawDuelFrame(now) {
   const rx = baseRX + ds.rightOffsetX;
   const lFly = ds.left.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
   const rFly = ds.right.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
-  const rigScale = clamp(Math.min(w / 560, h / 315), 0.72, 1.32);
+  const rigScale = clamp(Math.min(w / 560, h / 315), 0.74, 1.32);
 
-  // Arcane Floor Rune under levitating spellcasters
+  // Decay guard flash highlights smoothly
+  if (ds.leftRig.guardFlash > 0) ds.leftRig.guardFlash = Math.max(0, ds.leftRig.guardFlash - 0.06);
+  if (ds.rightRig.guardFlash > 0) ds.rightRig.guardFlash = Math.max(0, ds.rightRig.guardFlash - 0.06);
+
+  // Rotating Elemental Cast Rune + Rising Channeling Particles!
   if (ds.castAura) {
     const ca = ds.castAura;
     ctx.save();
     ctx.translate(ca.x, groundY + 2);
     ctx.scale(1, 0.36);
-    ctx.rotate(t * 3.5);
+    ctx.rotate(t * 3.8);
     ctx.strokeStyle = ca.col;
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 56 * rigScale, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 58 * rigScale, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([8, 6]);
-    ctx.beginPath(); ctx.arc(0, 0, 40 * rigScale, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 42 * rigScale, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    // Inscribed arcane hexagram
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const vx = Math.cos(a) * 42 * rigScale, vy = Math.sin(a) * 42 * rigScale;
+      if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.stroke();
     ctx.restore();
+    // Lightweight ambient rising spell motes while channeling!
+    if (Math.random() < 0.65) {
+      const ang = Math.random() * Math.PI * 2;
+      spawnMagicParticle({
+        x: ca.x + Math.cos(ang) * 40 * rigScale,
+        y: groundY - Math.random() * 14,
+        vx: -Math.cos(ang) * 0.6,
+        vy: -2.2 - Math.random() * 2.4,
+        drag: 0.97, r: 2.2 + Math.random() * 2.6,
+        col: ca.col, decay: 0.045,
+        shape: ca.kind === 'frost' ? 'diamond' : ca.kind === 'holy' ? 'star' : 'orb'
+      });
+    }
   }
 
   // Ground Kick-Up Dust Puffs
@@ -3774,26 +4095,26 @@ function drawDuelFrame(now) {
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Articulated Afterimage Motion Trails!
+  // Star Ocean Pixel Afterimage Trails!
   for (let i = ds.trails.length - 1; i >= 0; i--) {
     const tr = ds.trails[i];
-    tr.life -= 0.09;
+    tr.life -= 0.095;
     if (tr.life <= 0) { ds.trails.splice(i, 1); continue; }
-    drawArticulatedFighter(ctx, tr.u, tr.x, groundY, tr.offY, tr.facing, tr.rig, 0, tr.life * 0.30, t, rigScale);
+    drawArticulatedFighter(ctx, tr.u, tr.x, groundY, tr.offY, tr.facing, tr.rig, 0, tr.life * 0.28, t, rigScale);
   }
 
-  // Draw Both Articulated Awakening / Engage Style Fighters!
+  // Draw Both Star Ocean 2 R Modular Pixel-Art Articulated Fighters!
   drawArticulatedFighter(ctx, ds.left, lx, groundY, ds.leftOffsetY + lFly, 1, ds.leftRig, ds.leftFlash, ds.leftAlpha, t, rigScale);
   drawArticulatedFighter(ctx, ds.right, rx, groundY, ds.rightOffsetY + rFly, -1, ds.rightRig, ds.rightFlash, ds.rightAlpha, t, rigScale);
 
-  // Bespoke Weapon & Elemental Spell Projectiles / Slash Arcs
+  // Bespoke Weapon Sweeps & Elemental Spell Projectiles (spawning lightweight trail particles!)
   if (ds.fx) {
     const p = clamp((now - ds.fx.t0) / ds.fx.dur, 0, 1);
     const sx = ds.fx.fromX, sy = ds.fx.fromY, ex = ds.fx.toX, ey = ds.fx.toY;
     const k = ds.fx.kind;
 
     if (k === 'arrow' || k === 'thrown_spear' || k === 'thrown_knife') {
-      const arcH = k === 'arrow' ? h * 0.22 : h * 0.12;
+      const arcH = k === 'arrow' ? h * 0.2 : h * 0.12;
       const ax = lerp(sx, ex, p);
       const ay = lerp(sy, ey, p) - Math.sin(p * Math.PI) * arcH;
       const ang = Math.atan2((ey - sy) - Math.cos(p * Math.PI) * Math.PI * arcH, ex - sx);
@@ -3806,6 +4127,9 @@ function drawDuelFrame(now) {
       ctx.fillStyle = k === 'thrown_knife' ? '#dce7f0' : '#f2c15a';
       ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(7, -5); ctx.lineTo(7, 5); ctx.closePath(); ctx.fill();
       ctx.restore();
+      if (Math.random() < 0.7) {
+        spawnMagicParticle({x: ax, y: ay, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, r: 2.2, col: '#fff2c2', decay: 0.08});
+      }
     } else if (k === 'thrown_axe') {
       const ax = lerp(sx, ex, p);
       const ay = lerp(sy, ey, p) - Math.sin(p * Math.PI) * h * 0.2;
@@ -3819,98 +4143,234 @@ function drawDuelFrame(now) {
     } else if (k === 'wave') {
       const wx = lerp(sx, ex, p), wy = lerp(sy, ey, p);
       ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.translate(wx, wy);
-      ctx.strokeStyle = '#fff5cc';
-      ctx.shadowColor = '#f5c256';
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.arc(0, 0, 28, ex > sx ? -1.1 : Math.PI - 1.1, ex > sx ? 1.1 : Math.PI + 1.1);
-      ctx.stroke();
+      ctx.strokeStyle = '#9ef5c8';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(0, 0, 30, ex > sx ? -1.15 : Math.PI - 1.15, ex > sx ? 1.15 : Math.PI + 1.15); ctx.stroke();
+      ctx.strokeStyle = '#fff9d6';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 28, ex > sx ? -1.05 : Math.PI - 1.05, ex > sx ? 1.05 : Math.PI + 1.05); ctx.stroke();
       ctx.restore();
+      for (let i = 0; i < 2; i++) {
+        spawnMagicParticle({x: wx + (Math.random() - 0.5) * 14, y: wy + (Math.random() - 0.5) * 32, vx: (sx - ex) * 0.006, vy: (Math.random() - 0.5) * 2.5, r: 2.6, col: i ? '#fff4b8' : '#7ef2be', decay: 0.06, shape: 'diamond'});
+      }
     } else if (k === 'fire' || k === 'dark' || k === 'eclipse') {
-      const mx = lerp(sx, ex, p), my = lerp(sy, ey, p) - Math.sin(p * Math.PI) * 20;
-      const orb = ctx.createRadialGradient(mx, my, 3, mx, my, k === 'eclipse' ? 34 : 26);
+      const mx = lerp(sx, ex, p), my = lerp(sy, ey, p) - Math.sin(p * Math.PI) * 22;
+      const rad = k === 'eclipse' ? 36 : 26;
+      const orb = ctx.createRadialGradient(mx, my, 3, mx, my, rad);
       if (k === 'fire') {
-        orb.addColorStop(0, '#fff7cc'); orb.addColorStop(0.45, '#ff8433'); orb.addColorStop(1, 'rgba(220,52,20,0)');
+        orb.addColorStop(0, '#fffbe0'); orb.addColorStop(0.45, '#ff8b33'); orb.addColorStop(1, 'rgba(220,52,20,0)');
       } else if (k === 'eclipse') {
-        orb.addColorStop(0, '#14081f'); orb.addColorStop(0.55, '#7e3bb5'); orb.addColorStop(1, 'rgba(30,12,48,0)');
+        orb.addColorStop(0, '#14081f'); orb.addColorStop(0.55, '#8e3fd4'); orb.addColorStop(1, 'rgba(30,12,48,0)');
       } else {
-        orb.addColorStop(0, '#f5d9ff'); orb.addColorStop(0.45, '#8642bd'); orb.addColorStop(1, 'rgba(30,12,48,0)');
+        orb.addColorStop(0, '#f8e0ff'); orb.addColorStop(0.45, '#964be0'); orb.addColorStop(1, 'rgba(30,12,48,0)');
       }
       ctx.fillStyle = orb;
-      ctx.beginPath(); ctx.arc(mx, my, k === 'eclipse' ? 34 : 26, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, my, rad, 0, Math.PI * 2); ctx.fill();
+      // Continuous lightweight comet trail particles!
+      for (let i = 0; i < 2; i++) {
+        spawnMagicParticle({
+          x: mx + (Math.random() - 0.5) * 14, y: my + (Math.random() - 0.5) * 14,
+          vx: (sx - ex) * 0.004 + (Math.random() - 0.5) * 1.4,
+          vy: (k === 'fire' ? -1.4 : 0) + (Math.random() - 0.5) * 1.8,
+          r: 2.4 + Math.random() * 3.4,
+          col: k === 'fire' ? (i ? '#ffeb8f' : '#ff6b26') : (i ? '#e5b3ff' : '#8234d9'),
+          decay: 0.06, shape: k === 'fire' ? 'orb' : 'star'
+        });
+      }
     } else if (k === 'frost') {
       for (let f = -1; f <= 1; f++) {
         const fp = clamp(p * 1.2 - Math.abs(f) * 0.12, 0, 1);
         const mx = lerp(sx, ex, fp), my = lerp(sy, ey, fp) + f * 16;
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.translate(mx, my);
-        ctx.fillStyle = '#c4f3ff';
-        ctx.shadowColor = '#5cc8ff';
-        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#c4f6ff';
         ctx.beginPath();
         const dir = ex > sx ? 1 : -1;
-        ctx.moveTo(dir * 24, 0); ctx.lineTo(-dir * 14, -6); ctx.lineTo(-dir * 8, 0); ctx.lineTo(-dir * 14, 6);
+        ctx.moveTo(dir * 26, 0); ctx.lineTo(-dir * 14, -6); ctx.lineTo(-dir * 8, 0); ctx.lineTo(-dir * 14, 6);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+        if (Math.random() < 0.55) {
+          spawnMagicParticle({x: mx, y: my, vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, r: 2.8, col: '#9eefff', decay: 0.065, shape: 'diamond'});
+        }
       }
     } else if (k === 'lightning') {
       ctx.save();
-      ctx.strokeStyle = '#fff9c4';
-      ctx.shadowColor = '#f5dc58';
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4.5 * (1 - p * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(ex + (Math.random() - 0.5) * 18, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      // Multi-forked jagged thunderbolt + crisp inner core (zero expensive shadowBlur!)
+      const pts = [{x: ex + (Math.random() - 0.5) * 20, y: 0}];
       for (let seg = 1; seg <= 6; seg++) {
-        ctx.lineTo(ex + (Math.random() - 0.5) * 28, lerp(0, ey + 10, seg / 6));
+        pts.push({x: ex + (Math.random() - 0.5) * 32, y: lerp(0, ey + 14, seg / 6)});
       }
-      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,224,84,0.65)';
+      ctx.lineWidth = 10 * (1 - p * 0.4);
+      ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5 * (1 - p * 0.3);
+      ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke();
+      // Branching forks
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffef99';
+      for (let b = 2; b <= 4; b += 2) {
+        ctx.beginPath();
+        ctx.moveTo(pts[b].x, pts[b].y);
+        ctx.lineTo(pts[b].x + (b === 2 ? -28 : 28), pts[b].y + 34);
+        ctx.stroke();
+      }
       ctx.restore();
+      if (Math.random() < 0.8) {
+        spawnMagicParticle({x: ex + (Math.random() - 0.5) * 26, y: ey + 6, vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 4, grav: 0.25, r: 2.6, col: '#fff599', decay: 0.08, shape: 'spark'});
+      }
     } else if (k === 'drain') {
       const mx = p < 0.55 ? lerp(sx, ex, p / 0.55) : lerp(ex, sx, (p - 0.55) / 0.45);
-      const my = lerp(sy, ey, 0.5) - Math.sin(p * Math.PI * 2) * 26;
+      const my = lerp(sy, ey, 0.5) - Math.sin(p * Math.PI * 2) * 28;
       const orb = ctx.createRadialGradient(mx, my, 2, mx, my, 24);
       if (p < 0.55) {
-        orb.addColorStop(0, '#ffd4e6'); orb.addColorStop(0.5, '#b83268'); orb.addColorStop(1, 'rgba(60,10,30,0)');
+        orb.addColorStop(0, '#ffd4e6'); orb.addColorStop(0.5, '#c93872'); orb.addColorStop(1, 'rgba(60,10,30,0)');
       } else {
         orb.addColorStop(0, '#e0ffec'); orb.addColorStop(0.5, '#5cd68c'); orb.addColorStop(1, 'rgba(40,120,70,0)');
       }
       ctx.fillStyle = orb;
       ctx.beginPath(); ctx.arc(mx, my, 24, 0, Math.PI * 2); ctx.fill();
+      spawnMagicParticle({x: mx, y: my, vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 1.8, r: 3.2, col: p < 0.55 ? '#ff70a6' : '#7cf5b5', decay: 0.055, shape: 'orb'});
     } else if (k === 'holy') {
       ctx.save();
-      const bw = 44 * Math.sin(p * Math.PI);
+      ctx.globalCompositeOperation = 'lighter';
+      // Rotating heavenly sigil halo above target + shimmering starlight pillar!
+      ctx.save();
+      ctx.translate(ex, h * 0.14);
+      ctx.scale(1, 0.34);
+      ctx.rotate(t * 4.5);
+      ctx.strokeStyle = `rgba(255,238,148,${Math.sin(p * Math.PI)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      const bw = 46 * Math.sin(p * Math.PI);
       const grad = ctx.createLinearGradient(ex - bw, 0, ex + bw, 0);
       grad.addColorStop(0, 'rgba(255,236,156,0)');
-      grad.addColorStop(0.5, 'rgba(255,250,214,0.92)');
+      grad.addColorStop(0.35, 'rgba(255,236,156,0.55)');
+      grad.addColorStop(0.5, 'rgba(255,254,230,0.95)');
+      grad.addColorStop(0.65, 'rgba(255,236,156,0.55)');
       grad.addColorStop(1, 'rgba(255,236,156,0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(ex - bw, 0, bw * 2, groundY + 12);
+      ctx.fillRect(ex - bw, h * 0.12, bw * 2, groundY - h * 0.12 + 12);
       ctx.restore();
+      if (Math.random() < 0.75) {
+        spawnMagicParticle({x: ex + (Math.random() - 0.5) * 56, y: groundY - Math.random() * 120, vx: (Math.random() - 0.5) * 1.2, vy: -2.2 - Math.random() * 2.5, r: 3.4, col: '#fff3a8', decay: 0.055, shape: 'star'});
+      }
     } else if (k === 'slash' || k === 'thrust' || k === 'cleave') {
       ctx.save();
-      ctx.strokeStyle = `rgba(255,244,196,${1 - p})`;
-      ctx.shadowColor = '#f5c762';
-      ctx.shadowBlur = 12;
+      ctx.globalCompositeOperation = 'lighter';
       if (k === 'thrust') {
-        ctx.lineWidth = 6 * (1 - p * 0.5);
+        // Lance piercing spiral wind-cone!
         const dir = ex > sx ? 1 : -1;
+        ctx.strokeStyle = `rgba(210,242,255,${(1 - p) * 0.85})`;
+        ctx.lineWidth = 10 * (1 - p * 0.5);
+        ctx.beginPath(); ctx.moveTo(ex - dir * 74, ey - 16); ctx.lineTo(ex + dir * (22 + p * 32), ey - 16); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${1 - p})`;
+        ctx.lineWidth = 3.5 * (1 - p * 0.4);
+        ctx.beginPath(); ctx.moveTo(ex - dir * 64, ey - 16); ctx.lineTo(ex + dir * (28 + p * 36), ey - 16); ctx.stroke();
+        // Spiral wind rings around spear path
+        ctx.strokeStyle = `rgba(255,244,200,${(1 - p) * 0.75})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(ex - dir * (20 - p * 22), ey - 16, 8, 22 * (1 - p * 0.3), 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (k === 'cleave') {
+        // Heavy vertical-arc crimson-gold overhead axe smash trail!
+        const dir = ex > sx ? 1 : -1;
+        ctx.strokeStyle = `rgba(255,176,82,${(1 - p) * 0.85})`;
+        ctx.lineWidth = 16 * (1 - p * 0.45);
         ctx.beginPath();
-        ctx.moveTo(ex - dir * 56, ey - 14);
-        ctx.lineTo(ex + dir * (14 + p * 26), ey - 14);
+        ctx.arc(ex - dir * 18, ey - 10, 42 + p * 22, dir > 0 ? -Math.PI * 0.85 : -Math.PI * 0.15, dir > 0 ? Math.PI * 0.22 : Math.PI * 1.15, dir < 0);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,250,224,${1 - p})`;
+        ctx.lineWidth = 5 * (1 - p * 0.4);
         ctx.stroke();
       } else {
-        ctx.lineWidth = (k === 'cleave' ? 10 : 7) * (1 - p * 0.5);
-        ctx.beginPath();
+        // Sleek Star Ocean dual-layer crescent sword slash!
         const flip = (ds.fx.comboStep || 1) % 2 === 0 ? -1 : 1;
-        ctx.arc(ex, ey - 12, 32 + p * 24, -Math.PI * 0.72 * flip, Math.PI * 0.36 * flip, flip < 0);
+        ctx.strokeStyle = `rgba(255,214,104,${(1 - p) * 0.8})`;
+        ctx.lineWidth = 12 * (1 - p * 0.45);
+        ctx.beginPath();
+        ctx.arc(ex, ey - 14, 34 + p * 26, -Math.PI * 0.74 * flip, Math.PI * 0.38 * flip, flip < 0);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${1 - p})`;
+        ctx.lineWidth = 4 * (1 - p * 0.4);
         ctx.stroke();
       }
       ctx.restore();
     }
+  }
+
+  // Expanding Lightweight Shockwave Rings
+  for (let i = ds.shockwaves.length - 1; i >= 0; i--) {
+    const sw = ds.shockwaves[i];
+    const p = (now - sw.t0) / sw.dur;
+    if (p >= 1) { ds.shockwaves.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(sw.x, sw.y);
+    ctx.scale(1, sw.tilt);
+    ctx.strokeStyle = sw.col;
+    ctx.globalAlpha = (1 - p) * 0.85;
+    ctx.lineWidth = Math.max(1.5, 6 * (1 - p));
+    ctx.beginPath();
+    ctx.arc(0, 0, 10 + p * sw.maxR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Lightweight 60 FPS Batched Magic & Debris Particle Renderer (capped at 160, no shadowBlur!)
+  for (let i = ds.particles.length - 1; i >= 0; i--) {
+    const pt = ds.particles[i];
+    if (pt.targetX !== undefined) {
+      pt.vx += (pt.targetX - pt.x) * 0.014;
+      pt.vy += (pt.targetY - pt.y) * 0.014;
+    }
+    pt.vx *= pt.drag;
+    pt.vy = pt.vy * pt.drag + pt.grav;
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.rot += pt.vrot;
+    pt.life -= pt.decay;
+    if (pt.life <= 0) { ds.particles.splice(i, 1); continue; }
+
+    ctx.save();
+    if (pt.additive) ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = clamp(pt.life, 0, 1);
+    ctx.fillStyle = pt.col;
+    const rad = Math.max(1, pt.r * (0.45 + pt.life * 0.55));
+    if (pt.shape === 'orb') {
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); ctx.fill();
+    } else if (pt.shape === 'diamond') {
+      ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -rad * 1.4); ctx.lineTo(rad * 0.8, 0); ctx.lineTo(0, rad * 1.4); ctx.lineTo(-rad * 0.8, 0);
+      ctx.closePath(); ctx.fill();
+    } else if (pt.shape === 'star') {
+      ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const rr = k % 2 === 0 ? rad * 1.6 : rad * 0.42;
+        if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (pt.shape === 'spark') {
+      ctx.strokeStyle = pt.col;
+      ctx.lineWidth = Math.max(1.5, rad * 0.65);
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.lineTo(pt.x - pt.vx * 2.2, pt.y - pt.vy * 2.2);
+      ctx.stroke();
+    } else {
+      ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+      ctx.fillRect(-rad * 0.8, -rad * 0.6, rad * 1.6, rad * 1.2);
+    }
+    ctx.restore();
   }
 
   // Impact Sparks
@@ -4053,7 +4513,7 @@ function spawnDuelDust(x, y, dir, count = 4) {
   }
 }
 
-function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, poseName, dur, leaveTrail = false) {
+function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, poseName, dur, leaveTrail = false, comboStep = 1) {
   const ds = duelState;
   if (!ds) return Promise.resolve();
   const canvas = $('duelCanvas');
@@ -4076,6 +4536,7 @@ function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, poseName, du
 
       rig.pose = poseName;
       rig.poseT = p;
+      rig.comboStep = comboStep;
       rig.stride = startStride + p * (poseName === 'dash' ? Math.PI * 3.2 : Math.PI * 1.2);
 
       if (isLeft) { ds.leftOffsetX = curX; ds.leftOffsetY = curY; }
@@ -4085,7 +4546,7 @@ function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, poseName, du
         lastTrail = now;
         ds.trails.push({
           u, x: baseX + curX, offY: curY, facing,
-          rig: {pose: rig.pose, poseT: rig.poseT, stride: rig.stride},
+          rig: {pose: rig.pose, poseT: rig.poseT, stride: rig.stride, comboStep},
           life: 1
         });
       }
@@ -4181,57 +4642,91 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
   const startOffX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
   const startOffY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
 
-  // Articulated Fire Emblem Awakening / Engage Movement Choreography!
+  // Defender raises weapon-specific guard / parry / shield / arcane ward as strike approaches!
+  const guardPose = getDefenderGuardPose(defender);
+  const raiseDefenderGuard = () => {
+    if (!alive(defender)) return;
+    dRig.pose = guardPose;
+    dRig.poseT = 1;
+    dRig.guardFlash = 1;
+  };
+
+  // Weapon-Specific Attack Choreography!
   if (isSpell) {
-    const auraCol = eq.fx === 'fire' ? '#ff9347' : eq.fx === 'frost' ? '#70d8ff' : eq.fx === 'lightning' ? '#f7e063' : eq.fx === 'holy' ? '#ffeb99' : '#b774f2';
-    ds.castAura = {x: ax, col: auraCol};
-    await animateFighterMotion(isLeft, startOffX, -dir * 12, startOffY, -28, 8, 'cast', 180, false);
+    const auraCol = eq.fx === 'fire' ? '#ff9347'
+      : eq.fx === 'frost' ? '#70d8ff'
+      : eq.fx === 'lightning' ? '#f7e063'
+      : eq.fx === 'holy' ? '#ffeb99'
+      : eq.fx === 'wave' ? '#7ef2c4'
+      : eq.fx === 'drain' ? '#ff6ea8'
+      : '#b774f2';
+    ds.castAura = {x: ax, col: auraCol, kind: eq.fx};
+    await animateFighterMotion(isLeft, startOffX, -dir * 12, startOffY, -28, 8, 'cast_charge', 190, false, comboStep);
     if (eq.fx === 'frost') SFX.frost();
     else if (eq.fx === 'lightning') SFX.bolt();
     else if (eq.fx === 'holy') SFX.heal();
     else SFX.magic();
-    await animateFighterMotion(isLeft, -dir * 12, dir * 34, -28, -22, 6, 'cast', 130, true);
-    ds.fx = {kind: eq.fx, fromX: ax + dir * 50, fromY: ay - 44, toX: dx, toY: dy - 18, t0: performance.now(), dur: 320};
-    await pause(320);
+    raiseDefenderGuard();
+    await animateFighterMotion(isLeft, -dir * 12, dir * 32, -28, -22, 6, 'cast_release', 135, true, comboStep);
+    ds.fx = {kind: eq.fx, fromX: ax + dir * 48, fromY: ay - 44, toX: dx, toY: dy - 18, t0: performance.now(), dur: 330};
+    await pause(330);
     ds.fx = null;
     ds.castAura = null;
   } else if (isRangedThrow) {
     spawnDuelDust(ax, groundY, -dir, 4);
-    const drawPose = eq.fx === 'arrow' ? 'bow_draw' : 'windup';
-    await animateFighterMotion(isLeft, startOffX, -dir * 24, startOffY, -8, 12, drawPose, 170, true);
+    const drawPose = eq.fx === 'arrow' ? 'bow_draw' : 'sword_windup';
+    await animateFighterMotion(isLeft, startOffX, -dir * 24, startOffY, -8, 12, drawPose, 175, true, comboStep);
     if (eq.fx === 'arrow') SFX.bow(); else SFX.slash();
-    await animateFighterMotion(isLeft, -dir * 24, dir * 20, -8, 0, 8, eq.fx === 'arrow' ? 'bow_draw' : 'swing', 120, true);
+    raiseDefenderGuard();
+    await animateFighterMotion(isLeft, -dir * 24, dir * 18, -8, 0, 8, eq.fx === 'arrow' ? 'bow_draw' : 'throw_hurl', 120, true, comboStep);
     ds.fx = {kind: eq.fx, fromX: ax + dir * 36, fromY: ay - 22, toX: dx, toY: dy - 18, t0: performance.now(), dur: 280};
     await pause(280);
     ds.fx = null;
   } else {
-    // Melee Running Stride + Articulated Weapon Swing / Thrust / Aerial Dive!
+    // Distinct Melee Moves by Weapon Class (Sword Sweep / Lance Thrust / Axe Overhead Slam)!
     const lungeX = (dx - ax) * 0.62;
-    const strikePose = eq.fx === 'thrust' ? 'thrust' : eq.fx === 'cleave' ? 'cleave' : 'swing';
+    const isLance = eq.fx === 'thrust' || attacker.weapon === 'lance';
+    const isAxe = eq.fx === 'cleave' || attacker.weapon === 'axe';
 
     if (comboStep === 1) {
       if (attacker.fly) {
-        await animateFighterMotion(isLeft, startOffX, -dir * 26, startOffY, -44, 16, 'windup', 150, true);
+        await animateFighterMotion(isLeft, startOffX, -dir * 26, startOffY, -44, 16, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 155, true, comboStep);
       } else {
         spawnDuelDust(ax, groundY, dir, 5);
-        await animateFighterMotion(isLeft, startOffX, -dir * 20, startOffY, 0, 0, 'windup', 125, false);
-        // Full articulated running stride across the field!
-        await animateFighterMotion(isLeft, -dir * 20, lungeX * 0.72, 0, 0, attacker.horse ? 18 : 8, 'dash', 180, true);
+        await animateFighterMotion(isLeft, startOffX, -dir * 20, startOffY, 0, 0, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 130, false, comboStep);
+        await animateFighterMotion(isLeft, -dir * 20, lungeX * 0.72, 0, 0, attacker.horse ? 18 : 8, 'dash', 180, true, comboStep);
         spawnDuelDust(ax + lungeX * 0.68, groundY, dir, 5);
       }
     }
+
     SFX.slash();
     if (isCrit || comboStep >= 3) ds.speedLines = 1;
+    raiseDefenderGuard();
 
-    const hopArc = comboStep === 5 ? 60 : comboStep === 3 ? 42 : attacker.fly ? 18 : 22;
     const targetX = lungeX + (comboStep % 2 === 0 ? dir * 14 : -dir * 4);
     const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
     const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
-    if (comboStep >= 3) {
-      await animateFighterMotion(isLeft, curX, targetX, curY, 0, hopArc, 'leap', 160, true);
+
+    if (isAxe) {
+      // Heavy Axe: towering overhead hoist + leaping slam!
+      const slamArc = comboStep >= 3 ? 58 : 38;
+      await animateFighterMotion(isLeft, curX, curX + dir * 10, curY, -14, 16, 'axe_hoist', 120, true, comboStep);
+      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, slamArc, 'axe_slam', 155, true, comboStep);
+      ds.fx = {kind: 'cleave', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 210};
+    } else if (isLance) {
+      // Lance: coiled back-draw + explosive straight horizontal piercing lunge!
+      await animateFighterMotion(isLeft, curX, curX - dir * 12, curY, 0, 4, 'lance_coil', 95, false, comboStep);
+      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX + dir * 10, 0, 0, comboStep >= 3 ? 32 : 8, 'lance_thrust', 135, true, comboStep);
+      ds.fx = {kind: 'thrust', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 200};
+    } else {
+      // Sword / Katana: swift agile slash (with aerial leap on combos 3+)!
+      const hopArc = comboStep === 5 ? 58 : comboStep === 3 ? 40 : attacker.fly ? 18 : 20;
+      if (comboStep >= 3) {
+        await animateFighterMotion(isLeft, curX, targetX, curY, 0, hopArc, 'leap', 150, true, comboStep);
+      }
+      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, comboStep < 3 ? hopArc : 6, 'sword_sweep', 140, true, comboStep);
+      ds.fx = {kind: 'slash', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 200};
     }
-    await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, comboStep < 3 ? hopArc : 6, strikePose, 145, true);
-    ds.fx = {kind: eq.fx || 'slash', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 200};
   }
 
   // Dodge check (Talia's Deadeye Focus ignores forest dodge!)
@@ -4239,13 +4734,13 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
   if (dodged) {
     SFX.miss();
     spawnDuelDust(dx, groundY, -dir, 5);
-    await animateFighterMotion(!isLeft, 0, dir * 38, 0, 0, 14, 'evade', 150, true);
+    await animateFighterMotion(!isLeft, 0, dir * 40, 0, 0, 18, 'evade_flip', 155, true);
     ds.floats.push({x: dx, y: dy - 42, text: forceMiss ? 'WHIFF!' : 'MISS!', col: '#d8e3e0', t0: performance.now(), size: 24});
     $('duelMessage').textContent = forceMiss
       ? `${attacker.name}'s strike misses the ring!`
       : `${defender.name} nimbly evades the strike!`;
     await pause(240);
-    await animateFighterMotion(!isLeft, dir * 38, 0, 0, 0, 8, 'dash', 140, false);
+    await animateFighterMotion(!isLeft, dir * 40, 0, 0, 0, 8, 'dash', 140, false);
     dRig.pose = 'idle';
   } else {
     const baseDmg = calcForecastDmg(attacker, defender);
@@ -4254,11 +4749,13 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
     defender.hp = Math.max(0, defender.hp - amount);
 
     if (isCrit) { SFX.crit(); ds.speedLines = 1; } else SFX.hit();
-    ds.shake = isCrit ? 15 : 8;
+    ds.shake = isCrit ? 16 : eq.fx === 'cleave' ? 12 : 8;
     if (isLeft) ds.rightFlash = 1; else ds.leftFlash = 1;
 
+    // Rich lightweight particle impact burst (magic spells + heavy weapon impacts!)
+    spawnSpellImpactParticles(eq.fx || 'slash', dx, dy - 16, ax, ay - 22);
     const sparkCol = eq.fx === 'frost' ? '#9be8ff' : eq.fx === 'lightning' ? '#fff07a' : eq.fx === 'dark' ? '#d49cff' : isCrit ? '#ffcf5c' : '#fff0c2';
-    spawnDuelSparks(dx, dy - 16, sparkCol, isCrit ? 24 : 15);
+    spawnDuelSparks(dx, dy - 16, sparkCol, isCrit ? 22 : 12);
     spawnDuelDust(dx, groundY, -dir, 5);
 
     ds.floats.push({
@@ -4279,8 +4776,9 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
       : `${attacker.name} strikes ${defender.name} for ${amount} damage!`) + extraNote;
     updateDuelBars(ds.left, ds.right);
 
-    // Defender articulated recoil stagger!
-    await animateFighterMotion(!isLeft, 0, dir * (isCrit ? 28 : 16), 0, 0, 8, 'hit', 120, false);
+    // Defender recoil (heavy knights/shield bearers slide back holding guard briefly, others stagger!)
+    const recoilPose = (guardPose === 'guard_shield' && !isCrit && alive(defender)) ? 'guard_shield' : 'hit';
+    await animateFighterMotion(!isLeft, 0, dir * (isCrit ? 28 : 16), 0, 0, recoilPose === 'guard_shield' ? 2 : 8, recoilPose, 125, false);
     ds.leftFlash = 0; ds.rightFlash = 0;
     if (defender.hp <= 0) {
       dRig.pose = 'defeat';
@@ -4307,13 +4805,13 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
     const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
     const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
     if (Math.abs(curX) > 2 || Math.abs(curY) > 2) {
-      await animateFighterMotion(isLeft, curX, 0, curY, 0, isSpell ? 0 : 24, isSpell ? 'idle' : 'evade', 200, false);
+      await animateFighterMotion(isLeft, curX, 0, curY, 0, isSpell ? 0 : 24, isSpell ? 'idle' : 'evade_flip', 200, false);
       spawnDuelDust(ax, groundY, -dir, 3);
     }
     aRig.pose = 'idle';
   } else {
     const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
-    await animateFighterMotion(isLeft, curX, curX - dir * 28, 0, 0, 12, 'windup', 125, false);
+    await animateFighterMotion(isLeft, curX, curX - dir * 28, 0, 0, 12, 'sword_windup', 125, false);
   }
 }
 
@@ -4325,10 +4823,10 @@ async function runCombatDuel(attacker, defender) {
     left, right,
     leftOffsetX: 0, leftOffsetY: 0, leftFlash: 0, leftAlpha: 1,
     rightOffsetX: 0, rightOffsetY: 0, rightFlash: 0, rightAlpha: 1,
-    leftRig: {pose: 'idle', poseT: 0, stride: 0},
-    rightRig: {pose: 'idle', poseT: 0, stride: 0},
+    leftRig: {pose: 'idle', poseT: 0, stride: 0, comboStep: 1, guardFlash: 0},
+    rightRig: {pose: 'idle', poseT: 0, stride: 0, comboStep: 1, guardFlash: 0},
     inForest: terrain[defender.y][defender.x] === 'forest' || terrain[attacker.y][attacker.x] === 'forest',
-    fx: null, castAura: null, sparks: [], dust: [], trails: [], floats: [], shake: 0, speedLines: 0, ring: null
+    fx: null, castAura: null, sparks: [], particles: [], shockwaves: [], dust: [], trails: [], floats: [], shake: 0, speedLines: 0, ring: null
   };
   openDuelHUD(attacker, defender);
   const eq = getEquipped(attacker);
@@ -4353,7 +4851,7 @@ async function runCombatDuel(attacker, defender) {
       }
     }
     if (duelState && (Math.abs(duelState.leftOffsetX) > 2 || Math.abs(duelState.leftOffsetY) > 2)) {
-      await animateFighterMotion(true, duelState.leftOffsetX, 0, duelState.leftOffsetY, 0, 22, 'evade', 190, false);
+      await animateFighterMotion(true, duelState.leftOffsetX, 0, duelState.leftOffsetY, 0, 22, 'evade_flip', 190, false);
       duelState.leftRig.pose = 'idle';
     }
   } else {
@@ -4406,21 +4904,32 @@ function setCombatMode(newMode) {
 }
 
 function renderDeployScreen() {
+  // Alden must ALWAYS lead the company!
+  if (!selectedHeroIds.includes('alden')) {
+    selectedHeroIds.unshift('alden');
+  } else if (selectedHeroIds[0] !== 'alden') {
+    selectedHeroIds = ['alden', ...selectedHeroIds.filter(id => id !== 'alden')];
+  }
+  if (selectedHeroIds.length > MAX_PARTY) {
+    selectedHeroIds = selectedHeroIds.slice(0, MAX_PARTY);
+  }
+
   const grid = $('heroGrid');
   grid.innerHTML = '';
   for (const h of HERO_DEFS) {
     const idx = selectedHeroIds.indexOf(h.id);
+    const isLeader = h.id === 'alden';
     const btn = document.createElement('button');
-    btn.className = `hero-card${idx >= 0 ? ' picked' : ''}`;
+    btn.className = `hero-card${idx >= 0 ? ' picked' : ''}${isLeader ? ' leader' : ''}`;
     btn.dataset.id = h.id;
     btn.innerHTML = `
-      <span class="slot-num">${idx >= 0 ? idx + 1 : ''}</span>
+      <span class="slot-num">${isLeader ? 'LEADER' : idx >= 0 ? idx + 1 : ''}</span>
       <div class="hero-portrait-wrap">
         <canvas class="p-canvas" width="96" height="110"></canvas>
-        <canvas class="hero-mini-sprite" width="24" height="28"></canvas>
+        <canvas class="hero-mini-sprite" width="32" height="40"></canvas>
       </div>
       <div class="hero-meta">
-        <strong>${h.name}</strong>
+        <strong>${h.name}${isLeader ? ' ★' : ''}</strong>
         <span class="sub">${h.cls} · ${h.weapon}${h.fly ? ' · Fly' : h.horse ? ' · Mount' : ''}</span>
         <div class="hero-stats-mini">
           <span><b>${h.hp}</b> HP</span>
@@ -4434,10 +4943,14 @@ function renderDeployScreen() {
       </div>`;
     btn.onclick = () => {
       SFX.click();
+      if (isLeader) {
+        toast('Alden leads the company and must always deploy.');
+        return;
+      }
       const pos = selectedHeroIds.indexOf(h.id);
       if (pos >= 0) selectedHeroIds.splice(pos, 1);
-      else if (selectedHeroIds.length < 5) selectedHeroIds.push(h.id);
-      else toast('Your company is full (5 / 5). Tap a hero to swap.');
+      else if (selectedHeroIds.length < MAX_PARTY) selectedHeroIds.push(h.id);
+      else toast(`Your company is full (${MAX_PARTY} / ${MAX_PARTY}). Tap an ally to swap.`);
       renderDeployScreen();
     };
     grid.appendChild(btn);
@@ -4449,13 +4962,16 @@ function renderDeployScreen() {
     sctx.drawImage(buildPixelSprite(h, 0, 1), 0, 0);
   }
   $('pickCount').textContent = String(selectedHeroIds.length);
-  $('deployBtn').disabled = selectedHeroIds.length !== 5;
+  const canDeploy = selectedHeroIds.length >= 1 && selectedHeroIds.length <= MAX_PARTY && selectedHeroIds.includes('alden');
+  $('deployBtn').disabled = !canDeploy;
+  $('deployBtn').textContent = `Enter the Field (${selectedHeroIds.length} ${selectedHeroIds.length === 1 ? 'Hero' : 'Heroes'}) →`;
 }
 
 function spawnBattleUnits() {
   units = [];
-  const pSpots = [[3, H - 2], [4, H - 1], [5, H - 2], [6, H - 1], [7, H - 2]];
-  selectedHeroIds.forEach((id, i) => {
+  if (!selectedHeroIds.includes('alden')) selectedHeroIds.unshift('alden');
+  const pSpots = [[2, H - 2], [3, H - 1], [4, H - 2], [5, H - 1], [6, H - 2], [7, H - 1], [8, H - 2]];
+  selectedHeroIds.slice(0, MAX_PARTY).forEach((id, i) => {
     const d = HERO_DEFS.find(h => h.id === id);
     const [sx, sy] = pSpots[i];
     if (terrain[sy][sx] === 'water' || terrain[sy][sx] === 'mountain') terrain[sy][sx] = 'plain';
@@ -5069,25 +5585,26 @@ $('beginBtn').onclick = () => {
 
 $('quickPickBtn').onclick = () => {
   SFX.click();
-  selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel'];
+  selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel', 'kaede', 'soren'];
   renderDeployScreen();
-  toast('Balanced 5-hero vanguard selected!');
+  toast('Balanced 7-hero company selected!');
 };
 
 $('randomPickBtn').onclick = () => {
   SFX.click();
-  const pool = HERO_DEFS.map(h => h.id);
+  // Always keep Alden as Leader, then randomly draft 6 companions from the other 19 heroes!
+  const pool = HERO_DEFS.filter(h => h.id !== 'alden').map(h => h.id);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  selectedHeroIds = pool.slice(0, 5);
+  selectedHeroIds = ['alden', ...pool.slice(0, MAX_PARTY - 1)];
   renderDeployScreen();
-  toast('Drafted 5 random heroes from the 20-hero roster!');
+  toast('Drafted Alden + 6 random allies!');
 };
 
 $('deployBtn').onclick = () => {
-  if (selectedHeroIds.length !== 5) return;
+  if (selectedHeroIds.length < 1 || selectedHeroIds.length > MAX_PARTY || !selectedHeroIds.includes('alden')) return;
   SFX.click();
   runSwirlWarp(() => {
     showScreen('battleScreen');
