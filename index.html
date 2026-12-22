@@ -325,14 +325,41 @@ button:disabled{opacity:.38;cursor:not-allowed}
   font-size:10.5px;color:var(--parchment-dim);
 }
 .hero-stats-mini span b{color:var(--parchment)}
+.hero-skill{
+  margin-top:5px;
+  padding:3px 6px;
+  border-radius:6px;
+  background:rgba(228,185,98,0.1);
+  border:1px solid rgba(228,185,98,0.22);
+  font-size:9.5px;
+  line-height:1.3;
+  color:var(--parchment-dim);
+}
+.hero-skill b{color:var(--gold-hi)}
+.inspect-skill{
+  margin-top:7px;
+  padding:5px 7px;
+  border-radius:7px;
+  background:rgba(228,185,98,0.1);
+  border:1px solid rgba(228,185,98,0.25);
+  font-size:10.5px;
+  line-height:1.35;
+  color:var(--parchment-dim);
+}
+.inspect-skill b{color:var(--gold-hi)}
 .deploy-footer{
+  position:sticky;
+  bottom:0;
+  z-index:4;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
   flex-wrap:wrap;
-  padding-top:10px;
-  border-top:1px solid var(--line-soft);
+  padding:10px 6px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(16,22,21,0.92);
+  backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);
 }
 .deploy-footer .hint-text{font-size:12px;color:var(--muted)}
 
@@ -912,16 +939,17 @@ canvas.map.dragging{cursor:grabbing}
       <div>
         <div class="eyebrow">Assemble Your Company</div>
         <h2>Choose Your Five Heroes</h2>
-        <p>Tap portraits to draft 5 of 13 unique heroes. Each battle forges a fresh 11 × 11 diorama.</p>
+        <p>Tap portraits to draft 5 of 20 unique heroes—each with a signature skill and swappable weapons or spells.</p>
       </div>
       <div class="deploy-counter">
         <button class="pill-btn" id="quickPickBtn">Balanced 5</button>
+        <button class="pill-btn" id="randomPickBtn">Random 5</button>
         <div class="count-badge"><span id="pickCount">0</span> / 5 DEPLOYED</div>
       </div>
     </div>
     <div class="deploy-grid" id="heroGrid"></div>
     <div class="deploy-footer">
-      <span class="hint-text">Tip: Bring a flyer (Celica or Rurik) to cross mountains &amp; water, and a healer (Noel or Elowen).</span>
+      <span class="hint-text">Tip: Mix flyers (Celica, Rurik, Isolde), ranged healers (Lyra), status mages (Odette, Vesper, Soren), and bruisers!</span>
       <button class="primary-btn" id="deployBtn" disabled>Enter the Field →</button>
     </div>
   </section>
@@ -1044,6 +1072,7 @@ canvas.map.dragging{cursor:grabbing}
 const HERO_DEFS = [
   {id:'alden',  name:'Alden',  cls:'Lord',           icon:'♜', weapon:'sword',     hp:26, atk:8,  def:4, move:4, range:1, heal:0,  fly:false, horse:false,
    c:'#4b76a1', trim:'#e7c46b', hair:'#395e8f', skin:'#f5cfb4', eye:'#284f7a', style:'lord',      cape:'#2d4d73',
+   skill:{id:'tactician', name:"Tactician's Aura", desc:'Adjacent allies gain +1 ATK in combat.'},
    loadout:[
      {id:'royal_sword', name:'Royal Sword', kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',  effect:'wide_ring', tag:'Steady blade (+10° gold ring)'},
      {id:'wing_spear',  name:'Wing Spear',  kind:'lance', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:'pierce',    tag:'Armor-Piercing (ignores 50% DEF)'},
@@ -1051,6 +1080,7 @@ const HERO_DEFS = [
    ]},
   {id:'mira',   name:'Mira',   cls:'Myrmidon',       icon:'⚔', weapon:'sword',     hp:22, atk:8,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
    c:'#a84e58', trim:'#f2d59b', hair:'#2b222a', skin:'#f6d2ba', eye:'#b53b4a', style:'myrmidon',  cape:'#c94854',
+   skill:{id:'quickdraw', name:'Quickdraw', desc:'+10% natural dodge & +4° wider ruby crit slice.'},
    loadout:[
      {id:'katana',      name:'Steel Katana',kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',       effect:null,        tag:'Balanced swift sword'},
      {id:'wo_dao',      name:'Wo Dao',      kind:'sword', isSpell:false, atkMod:-1, defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'slash',       effect:'crit_edge', tag:'Wider red crit (+8° · 1.8× DMG)'},
@@ -1058,6 +1088,7 @@ const HERO_DEFS = [
    ]},
   {id:'bram',   name:'Bram',   cls:'Knight',         icon:'⬟', weapon:'sword',     hp:32, atk:7,  def:7, move:3, range:1, heal:0,  fly:false, horse:false,
    c:'#637d8c', trim:'#d9b66c', hair:'#6e5846', skin:'#efc3a4', eye:'#3e5866', style:'knight',    cape:'#425866',
+   skill:{id:'iron_wall', name:'Iron Wall', desc:'+2 DEF when defending on Plains or Forest.'},
    loadout:[
      {id:'tower_blade', name:'Tower Blade', kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0,  minRange:1, range:1, heal:0, fx:'slash',        effect:null,     tag:'Balanced knight blade'},
      {id:'bastion_mace',name:'Bastion Mace',kind:'axe',   isSpell:false, atkMod:3,  defMod:2,  movMod:-1, minRange:1, range:1, heal:0, fx:'cleave',       effect:'pierce', tag:'+3 ATK, +2 DEF, -1 MOV · Pierce'},
@@ -1065,6 +1096,7 @@ const HERO_DEFS = [
    ]},
   {id:'sera',   name:'Sera',   cls:'Archer',         icon:'➶', weapon:'bow',       hp:23, atk:8,  def:2, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#a37544', trim:'#759c62', hair:'#b85f33', skin:'#f4ccb1', eye:'#4f7a44', style:'archer',    cape:'#587a4a',
+   skill:{id:'hawkeye', name:'Hawkeye', desc:'+2 ATK whenever firing from Range 2 or farther.'},
    loadout:[
      {id:'hunter_bow',  name:'Hunter Bow',  kind:'bow',   isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:2, range:2, heal:0, fx:'arrow', effect:null,     tag:'Standard range-2 longbow'},
      {id:'longbow',     name:'Longbow',     kind:'bow',   isSpell:false, atkMod:-1, defMod:0,  movMod:0, minRange:2, range:3, heal:0, fx:'arrow', effect:null,     tag:'Sniper reach at RNG 2–3'},
@@ -1072,6 +1104,7 @@ const HERO_DEFS = [
    ]},
   {id:'odette', name:'Odette', cls:'Mage',           icon:'✦', weapon:'fire tome', hp:20, atk:11, def:1, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#b85241', trim:'#f2c56b', hair:'#e2b35d', skin:'#f7d4bc', eye:'#b84530', style:'mage',      cape:'#8f3028',
+   skill:{id:'pyromancer', name:'Pyromancer', desc:'+2 ATK when hitting Burned foes.'},
    loadout:[
      {id:'fireball',    name:'Fireball',    kind:'fire tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'fire',      effect:'burn',  tag:'Burn: -3 HP/turn for 2 turns'},
      {id:'frost_lance', name:'Frost Lance', kind:'ice tome',  isSpell:true, atkMod:-2, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',     effect:'chill', tag:'Chill: enemy -2 MOV next turn'},
@@ -1079,6 +1112,7 @@ const HERO_DEFS = [
    ]},
   {id:'rowan',  name:'Rowan',  cls:'Cavalier',       icon:'♞', weapon:'lance',     hp:27, atk:8,  def:4, move:6, range:1, heal:0,  fly:false, horse:true,
    c:'#4e8263', trim:'#e3c072', hair:'#6b422a', skin:'#efc4a3', eye:'#37664b', style:'cavalier',  cape:'#376148', mount:'#8b5738',
+   skill:{id:'vanguard', name:'Vanguard Charge', desc:'+2 ATK if he moved 3+ tiles this turn.'},
    loadout:[
      {id:'knight_lance',name:'Knight Lance',kind:'lance', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:null,     tag:'Balanced cavalry lance'},
      {id:'halberd',     name:'Halberd',     kind:'axe',   isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',       effect:null,     tag:'Heavy charge (+3 ATK, -1 DEF)'},
@@ -1086,6 +1120,7 @@ const HERO_DEFS = [
    ]},
   {id:'celica', name:'Celica', cls:'Pegasus Knight', icon:'✧', weapon:'lance',     hp:24, atk:8,  def:3, move:6, range:1, heal:0,  fly:true,  horse:false,
    c:'#568cb8', trim:'#f5e7c1', hair:'#72a7d6', skin:'#f7d5be', eye:'#3670a3', style:'pegasus',   cape:'#dfe9f5', mount:'#eef5fc',
+   skill:{id:'sky_grace', name:'Skyward Grace', desc:'+15% dodge against melee foot attackers.'},
    loadout:[
      {id:'sky_lance',   name:'Sky Lance',   kind:'lance', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:null,        tag:'Agile aerial lance'},
      {id:'gale_pike',   name:'Gale Pike',   kind:'lance', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:'knockback', tag:'+2 ATK · Pushes foe back 1 tile'},
@@ -1093,12 +1128,14 @@ const HERO_DEFS = [
    ]},
   {id:'noel',   name:'Noel',   cls:'Cleric',         icon:'✚', weapon:'staff',     hp:21, atk:0,  def:2, move:4, range:1, heal:13, fly:false, horse:false,
    c:'#8779a6', trim:'#f0d484', hair:'#e8d6b8', skin:'#f7d7c2', eye:'#69598a', style:'cleric',    cape:'#ebe4d4',
+   skill:{id:'merciful', name:'Merciful Light', desc:'Heals +4 extra HP to allies below 50% HP.'},
    loadout:[
-     {id:'mend_staff',  name:'Mend Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
-     {id:'solar_smite', name:'Solar Smite', kind:'holy tome', isSpell:true, atkMod:7, defMod:0, movMod:0, minRange:1, range:2, heal:0,  fx:'holy', effect:'weaken', tag:'Holy beam (ATK 7 · RNG 2 · Weaken)'}
+     {id:'mend_staff',  name:'Mend Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, healRange:1, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
+     {id:'solar_smite', name:'Solar Smite', kind:'holy tome', isSpell:true, atkMod:7, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy', effect:'weaken', tag:'Holy beam (ATK 7 · RNG 2 · Weaken)'}
    ]},
   {id:'dain',   name:'Dain',   cls:'Fighter',        icon:'⚒', weapon:'axe',       hp:30, atk:10, def:3, move:4, range:1, heal:0,  fly:false, horse:false,
    c:'#967144', trim:'#d9a259', hair:'#5c3c24', skin:'#e8b691', eye:'#6b4a26', style:'fighter',   cape:'#754f2d',
+   skill:{id:'heavy_swing', name:'Heavy Swing', desc:'+2 ATK against full-HP foes.'},
    loadout:[
      {id:'battle_axe',  name:'Battle Axe',  kind:'axe', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:null,     tag:'Heavy twin-blade axe'},
      {id:'ruin_hammer', name:'Ruin Hammer', kind:'axe', isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:'pierce', tag:'+3 ATK · Ignores 50% DEF'},
@@ -1106,13 +1143,15 @@ const HERO_DEFS = [
    ]},
   {id:'vesper', name:'Vesper', cls:'Shaman',         icon:'☾', weapon:'dark tome', hp:21, atk:12, def:1, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#5a527a', trim:'#d8b366', hair:'#c7c2d6', skin:'#ebd0c4', eye:'#8c63a8', style:'shaman',    cape:'#342f4a',
+   skill:{id:'hexmaster', name:'Hexmaster', desc:'All debuffs she inflicts last +1 extra turn.'},
    loadout:[
-     {id:'miasma',      name:'Miasma',      kind:'dark tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'dark',    effect:'sunder', tag:'Sunder: enemy -2 DEF for 2 turns'},
+     {id:'miasma',      name:'Miasma',      kind:'dark tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'dark',    effect:'sunder', tag:'Sunder: enemy -2 DEF for 3 turns'},
      {id:'nosferatu',   name:'Nosferatu',   kind:'dark tome', isSpell:true, atkMod:-3, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'drain',   effect:'drain',  tag:'Life Drain: heals 50% of DMG dealt'},
      {id:'eclipse_hex', name:'Eclipse Hex', kind:'dark tome', isSpell:true, atkMod:-5, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'eclipse', effect:'weaken', tag:'RNG 3 · Weaken: enemy -3 ATK'}
    ]},
   {id:'kestrel',name:'Kestrel',cls:'Thief',          icon:'♧', weapon:'sword',     hp:22, atk:7,  def:3, move:5, range:1, heal:0,  fly:false, horse:false,
    c:'#417d6c', trim:'#d6be7a', hair:'#283635', skin:'#efc7aa', eye:'#3aa382', style:'thief',     cape:'#2b5248',
+   skill:{id:'shadowstep', name:'Shadowstep', desc:'+2 ATK when striking a foe adjacent to an ally.'},
    loadout:[
      {id:'shadow_dirk', name:'Shadow Dirk', kind:'sword', isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',  tag:'Nimble stance (+15% Dodge)'},
      {id:'venom_fang',  name:'Venom Fang',  kind:'sword', isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'poison', tag:'Poison: -3 HP/turn for 2 turns'},
@@ -1120,6 +1159,7 @@ const HERO_DEFS = [
    ]},
   {id:'rurik',  name:'Rurik',  cls:'Wyvern Rider',   icon:'◆', weapon:'axe',       hp:30, atk:9,  def:5, move:5, range:1, heal:0,  fly:true,  horse:false,
    c:'#965d3f', trim:'#e0b25c', hair:'#3d2922', skin:'#e5b28e', eye:'#b5602f', style:'wyvern',    cape:'#59342a', mount:'#7a3934',
+   skill:{id:'wyvern_scale', name:'Wyvern Scale', desc:'Takes -2 damage from physical melee attacks.'},
    loadout:[
      {id:'wyvern_axe',  name:'Wyvern Axe',  kind:'axe', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:null, tag:'Balanced heavy axe'},
      {id:'ravager',     name:'Ravager',     kind:'axe', isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:null, tag:'Ferocious dive (+3 ATK, -1 DEF)'},
@@ -1127,9 +1167,68 @@ const HERO_DEFS = [
    ]},
   {id:'elowen', name:'Elowen', cls:'Troubadour',     icon:'✚', weapon:'staff',     hp:24, atk:4,  def:3, move:6, range:1, heal:13, fly:false, horse:true,
    c:'#b07268', trim:'#f2d68d', hair:'#d98f6c', skin:'#f8d6be', eye:'#8f4d43', style:'troubadour',cape:'#f2e5d3', mount:'#d9cfc1',
+   skill:{id:'swift_relief', name:'Swift Relief', desc:'Restores +4 HP to herself whenever she heals an ally.'},
    loadout:[
-     {id:'mend_staff_e',name:'Mend Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
-     {id:'solar_smite_e',name:'Solar Smite',kind:'holy tome', isSpell:true, atkMod:4, defMod:0, movMod:0, minRange:1, range:2, heal:0,  fx:'holy', effect:'weaken', tag:'Holy beam (ATK 8 · RNG 2 · Weaken)'}
+     {id:'mend_staff_e',name:'Mend Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, healRange:1, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
+     {id:'solar_smite_e',name:'Solar Smite',kind:'holy tome', isSpell:true, atkMod:4, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy', effect:'weaken', tag:'Holy beam (ATK 8 · RNG 2 · Weaken)'}
+   ]},
+
+  /* --- 7 NEW HEROES (ROSTER EXPANDED TO 20 UNIQUE PLAYABLE CHARACTERS) --- */
+  {id:'isolde', name:'Isolde', cls:'Pegasus Knight', icon:'❄', weapon:'lance',     hp:23, atk:9,  def:2, move:6, range:1, heal:0,  fly:true,  horse:false,
+   c:'#5a7ea6', trim:'#f2c6d4', hair:'#e6edf5', skin:'#f8d7c4', eye:'#5488bd', style:'valkyrie',  cape:'#c96980', mount:'#f5f0f7',
+   skill:{id:'gale_surge', name:'Gale Surge', desc:'Defeating a foe heals +5 HP & grants +2 DEF.'},
+   loadout:[
+     {id:'tempest_lance',name:'Tempest Lance',kind:'lance', isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:'knockback', tag:'High-speed lance · Pushes foe 1 tile'},
+     {id:'frost_spear',  name:'Frost Spear',  kind:'lance', isSpell:false, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',        effect:'chill',     tag:'RNG 1–2 icy spear · Chill -2 MOV'},
+     {id:'zephyr_blade', name:'Zephyr Blade', kind:'sword', isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',     tag:'+15% Dodge & light counter stance'}
+   ]},
+  {id:'garrick',name:'Garrick',cls:'Knight',         icon:'⛨', weapon:'sword',     hp:34, atk:8,  def:8, move:3, range:1, heal:0,  fly:false, horse:false,
+   c:'#3d474d', trim:'#e5b85c', hair:'#2a2320', skin:'#dca884', eye:'#c48a3b', style:'bulwark',   cape:'#8f2c28',
+   skill:{id:'aegis_bulwark', name:'Aegis Bulwark', desc:'Reduces incoming ranged & magic damage by 3.'},
+   loadout:[
+     {id:'sunbreaker',  name:'Sunbreaker',  kind:'sword', isSpell:false, atkMod:1,  defMod:1,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'weaken', tag:'+1 ATK/+1 DEF · Weakens foe -3 ATK'},
+     {id:'siege_flail', name:'Siege Flail', kind:'axe',   isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',       effect:'pierce', tag:'+3 ATK · Armor-Piercing (50% DEF)'},
+     {id:'shield_throw',name:'Shield Throw',kind:'lance', isSpell:false, atkMod:-2, defMod:2,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe',   effect:null,     tag:'RNG 1–2 spinning shield · +2 DEF'}
+   ]},
+  {id:'talia',  name:'Talia',  cls:'Archer',         icon:'➶', weapon:'bow',       hp:22, atk:9,  def:2, move:5, range:2, heal:0,  fly:false, horse:false,
+   c:'#377c7e', trim:'#edc468', hair:'#261d1b', skin:'#cf956d', eye:'#d99b38', style:'nomad',     cape:'#c78c38',
+   skill:{id:'deadeye', name:'Deadeye Focus', desc:'Ignores forest dodge (100% hit) & +6° ruby crit.'},
+   loadout:[
+     {id:'gale_bow',    name:'Gale Bow',    kind:'bow',   isSpell:false, atkMod:0,  defMod:0, movMod:1, minRange:2, range:2, heal:0, fx:'arrow', effect:null,     tag:'Nomad bow (+1 MOV · 6-tile stride)'},
+     {id:'venom_arrow', name:'Venom Arrow', kind:'bow',   isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:2, range:3, heal:0, fx:'arrow', effect:'poison', tag:'RNG 2–3 · Inflicts Poison (-3 HP/t)'},
+     {id:'cinder_shot', name:'Cinder Shot', kind:'bow',   isSpell:false, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'fire',  effect:'burn',   tag:'RNG 1–2 flame arrow · Burn (-3 HP/t)'}
+   ]},
+  {id:'soren',  name:'Soren',  cls:'Mage',           icon:'✵', weapon:'bolt tome', hp:21, atk:10, def:2, move:4, range:2, heal:0,  fly:false, horse:false,
+   c:'#3f7058', trim:'#e8ca74', hair:'#d9e3df', skin:'#f2cdb6', eye:'#3e8c68', style:'sage',      cape:'#244536',
+   skill:{id:'tempest_mastery', name:'Tempest Mastery', desc:'+3 ATK against foes with any status effect.'},
+   loadout:[
+     {id:'gale_cyclone', name:'Gale Cyclone', kind:'ice tome',  isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'wave',      effect:'knockback', tag:'Wind vortex · Knocks foe back 1 tile'},
+     {id:'tempest_bolt', name:'Tempest Bolt', kind:'bolt tome', isSpell:true, atkMod:-1, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'lightning', effect:'chain',     tag:'RNG 3 lightning · Chains 4 DMG'},
+     {id:'glacier_spike',name:'Glacier Spike',kind:'ice tome',  isSpell:true, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',     effect:'chill',     tag:'+1 ATK · Freezes foe (-2 MOV)'}
+   ]},
+  {id:'kaede',  name:'Kaede',  cls:'Myrmidon',       icon:'☾', weapon:'sword',     hp:23, atk:9,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
+   c:'#45537a', trim:'#f0e6d2', hair:'#dfe6f2', skin:'#f7d6c2', eye:'#6986c4', style:'ronin',     cape:'#2b334d',
+   skill:{id:'lunar_tempo', name:'Lunar Tempo', desc:'Judgement Ring sweeps 25°/s slower & +10° wider.'},
+   loadout:[
+     {id:'crescent_edge', name:'Crescent Edge', kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',  tag:'Moonlit katana (+15% Dodge)'},
+     {id:'bloodmoon',     name:'Bloodmoon',     kind:'sword', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'drain',  tag:'+2 ATK · Drains 50% DMG as HP'},
+     {id:'moon_shuriken', name:'Moon Shuriken', kind:'sword', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_knife', effect:'sunder', tag:'RNG 1–2 star blades · Sunder -2 DEF'}
+   ]},
+  {id:'torin',  name:'Torin',  cls:'Fighter',        icon:'⚒', weapon:'axe',       hp:33, atk:11, def:2, move:4, range:1, heal:0,  fly:false, horse:false,
+   c:'#8c4b32', trim:'#e0b972', hair:'#b84828', skin:'#e8b590', eye:'#8f3b1e', style:'berserker', cape:'#5e3c28',
+   skill:{id:'bloodrage', name:'Bloodrage', desc:'+3 ATK whenever his HP is at or below 60%.'},
+   loadout:[
+     {id:'reaver_axe',   name:'Reaver Axe',   kind:'axe', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:'crit_edge', tag:'Savage axe (+8° red crit · 1.8×)'},
+     {id:'earthshaker',  name:'Earthshaker',  kind:'axe', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:'chain',     tag:'+2 ATK · Shockwave chains 4 DMG'},
+     {id:'francisca',    name:'Francisca',    kind:'axe', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe', effect:null,        tag:'Heavy thrown axe (RNG 1–2)'}
+   ]},
+  {id:'lyra',   name:'Lyra',   cls:'Cleric',         icon:'✧', weapon:'staff',     hp:22, atk:9,  def:2, move:4, range:2, heal:13, fly:false, horse:false,
+   c:'#4a5280', trim:'#f5d67f', hair:'#f0d99c', skin:'#f7d6c0', eye:'#c49a3f', style:'oracle',    cape:'#2c3254',
+   skill:{id:'astral_chorus', name:'Astral Chorus', desc:'Healing or defeating a foe restores +4 HP to nearby allies.'},
+   loadout:[
+     {id:'starlight_mend',name:'Starlight Mend',kind:'staff',     isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:13, healRange:2, fx:'holy',  effect:null,     tag:'Ranged Heal! Restores 13 HP at RNG 1–2'},
+     {id:'astral_ray',    name:'Astral Ray',    kind:'holy tome', isSpell:true, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy',  effect:'sunder', tag:'Starlight beam (ATK 10 · Sunder -2 DEF)'},
+     {id:'soul_tether',   name:'Soul Tether',   kind:'dark tome', isSpell:true, atkMod:-1, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'drain', effect:'drain',  tag:'Astral siphon · Drains 50% DMG as HP'}
    ]}
 ];
 
@@ -1244,9 +1343,9 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
   // Mount / Wings layer (behind rider)
   if (def.fly) {
     const wingY = frame === 1 ? 6 : 10;
-    const isPegasus = def.style === 'pegasus';
-    const wCol = isPegasus ? '#eef6ff' : '#8f3f36';
-    const wShade = isPegasus ? '#b6cce0' : '#57221d';
+    const isPegasus = def.style === 'pegasus' || def.style === 'valkyrie';
+    const wCol = def.style === 'valkyrie' ? '#f7eef5' : isPegasus ? '#eef6ff' : '#8f3f36';
+    const wShade = def.style === 'valkyrie' ? '#d4b4c6' : isPegasus ? '#b6cce0' : '#57221d';
     // Left & Right Wings
     px(1, wingY, 6, 4, outline);
     px(2, wingY + 1, 5, 2, wCol);
@@ -1265,7 +1364,7 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
       px(18, 13 + bob, 2, 2, '#d9b56a'); // wyvern horns
       px(2, 20 + bob, 4, 2, wShade);     // tail
     } else {
-      px(16, 13 + bob, 2, 2, '#dfe8f5'); // pegasus mane
+      px(16, 13 + bob, 2, 2, def.style === 'valkyrie' ? '#f2c6d4' : '#dfe8f5'); // pegasus mane
     }
   } else if (def.horse) {
     // Warhorse / Steed body
@@ -1286,7 +1385,7 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
   const riderY = (def.fly || def.horse) ? -3 : 0;
 
   // Flowing Cape / Cloak behind torso
-  if (['lord','myrmidon','archer','mage','shaman','thief','cleric','hexer'].includes(def.style)) {
+  if (['lord','myrmidon','archer','mage','shaman','thief','cleric','hexer','valkyrie','bulwark','nomad','sage','ronin','berserker','oracle'].includes(def.style)) {
     const capeShift = frame === 1 ? 1 : 0;
     px(5 - capeShift, 13 + bob + riderY, 5, 8, outline);
     px(6 - capeShift, 14 + bob + riderY, 4, 6, def.cape);
@@ -1311,17 +1410,21 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
   px(14, 14 + bob + riderY, 3, 3, def.trim);
 
   // Class-specific torso details
-  if (def.style === 'knight') {
-    // Heavy kite shield on left arm
+  if (def.style === 'knight' || def.style === 'bulwark') {
+    // Heavy kite / tower shield on left arm
     px(3, 14 + bob, 6, 8, outline);
-    px(4, 15 + bob, 4, 6, lightMetal);
+    px(4, 15 + bob, 4, 6, def.style === 'bulwark' ? '#2c3338' : lightMetal);
     px(5, 16 + bob, 2, 4, def.trim);
-  } else if (def.style === 'fighter' || def.style === 'brute') {
-    // Broad shoulder pads
-    px(6, 13 + bob, 12, 3, def.trim);
-  } else if (def.style === 'cleric' || def.style === 'troubadour') {
-    // White stole down center
-    px(11, 14 + bob + riderY, 2, 8, '#f5efe1');
+  } else if (def.style === 'fighter' || def.style === 'brute' || def.style === 'berserker') {
+    // Broad shoulder pads / fur mantle
+    px(6, 13 + bob, 12, 3, def.style === 'berserker' ? '#cbb28e' : def.trim);
+  } else if (def.style === 'cleric' || def.style === 'troubadour' || def.style === 'oracle') {
+    // Stoles & starlight vestments
+    px(11, 14 + bob + riderY, 2, 8, def.style === 'oracle' ? '#f5d67f' : '#f5efe1');
+  } else if (def.style === 'ronin') {
+    // Crisp ivory haori sash
+    px(9, 14 + bob, 6, 7, '#f0e6d2');
+    px(10, 15 + bob, 4, 5, def.c);
   }
 
   // Head
@@ -1352,10 +1455,22 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
       px(10, hy - 4, 4, 3, '#c74c44'); // red helm plume
       px(10, hy + 2, 6, 2, darkMetal); // visor slit
       break;
+    case 'bulwark':
+      px(6, hy - 2, 12, 6, outline);
+      px(7, hy - 1, 10, 5, '#3b454d'); // obsidian greathelm
+      px(5, hy - 4, 2, 3, '#e5b85c');  // golden horns
+      px(17, hy - 4, 2, 3, '#e5b85c');
+      px(10, hy + 2, 6, 2, '#e5b85c'); // gold visor gleam
+      break;
     case 'archer':
       px(6, hy - 2, 11, 5, outline);
       px(7, hy - 1, 9, 4, '#567847'); // ranger hood
       px(8, hy + 2, 7, 2, def.hair);
+      break;
+    case 'nomad':
+      px(6, hy - 2, 12, 4, '#2a6366'); // desert teal headwrap
+      px(7, hy, 10, 1, '#edc468');     // gold trim band
+      px(5, hy + 2, 3, 6, def.hair);   // long dark braid
       break;
     case 'mage':
       px(5, hy + 1, 14, 2, outline);  // wide pointed mage hat brim
@@ -1364,6 +1479,11 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
       px(9, hy - 3, 6, 4, def.c);
       px(8, hy, 8, 1, def.trim);
       px(7, hy + 3, 3, 4, def.hair);
+      break;
+    case 'sage':
+      px(7, hy - 1, 10, 4, def.hair);  // silver sage locks
+      px(6, hy + 1, 3, 5, def.hair);
+      px(8, hy - 2, 8, 2, '#e8ca74');  // scholar laurel circlet
       break;
     case 'cavalier':
       px(7, hy - 1, 10, 4, def.hair);
@@ -1375,14 +1495,35 @@ function buildPixelSprite(def, frame = 0, facing = 1) {
       px(6, hy + 2, 3, 5, def.hair);
       px(6, hy - 1, 3, 2, '#f5e7c1'); // winged hairpin
       break;
+    case 'valkyrie':
+      px(7, hy - 1, 10, 4, def.hair);
+      px(6, hy + 2, 3, 6, def.hair);
+      px(8, hy - 3, 8, 2, '#f2c6d4'); // rose-silver valkyrie diadem
+      break;
     case 'cleric':
       px(6, hy - 2, 12, 5, '#f2ead8'); // white veil
       px(8, hy, 8, 2, def.hair);
       px(10, hy - 2, 4, 1, def.trim);
       break;
+    case 'oracle':
+      px(6, hy - 2, 12, 5, '#2c3254'); // starry midnight veil
+      px(8, hy - 2, 8, 1, '#f5d67f');  // golden crescent crown
+      px(7, hy + 2, 3, 5, def.hair);
+      break;
     case 'fighter':
       px(7, hy - 1, 10, 4, def.hair);
       px(7, hy + 1, 10, 2, '#c4523b'); // bandana
+      break;
+    case 'berserker':
+      px(6, hy - 2, 12, 4, def.hair);  // wild crimson mane
+      px(8, hy + 6, 8, 3, def.hair);   // braided beard
+      px(7, hy - 1, 10, 1, '#e0b972'); // bronze brow band
+      break;
+    case 'ronin':
+      px(7, hy - 1, 10, 4, def.hair);  // silver bob
+      px(6, hy + 2, 3, 4, def.hair);
+      px(13, hy - 3, 3, 2, '#f0e6d2'); // crescent hairpin
+      px(7, hy + 7, 10, 2, '#45537a'); // indigo collar
       break;
     case 'shaman':
       px(6, hy - 2, 12, 6, outline);
@@ -1506,7 +1647,7 @@ function drawAnimePortrait(canvas, def, facing = 1) {
   ctx.fill();
 
   // Long back hair for certain heroes
-  if (['mira','celica','odette','noel','elowen','vesper'].includes(def.id)) {
+  if (['mira','celica','odette','noel','elowen','vesper','isolde','talia','kaede','lyra'].includes(def.id)) {
     ctx.fillStyle = def.hair;
     ctx.beginPath();
     ctx.ellipse(cx - 2 * s, cy + 8 * s, 29 * s, 32 * s, 0, 0, Math.PI * 2);
@@ -1643,8 +1784,8 @@ function drawAnimePortrait(canvas, def, facing = 1) {
     ctx.beginPath();
     ctx.moveTo(cx - 5 * s, cy - 21 * s); ctx.lineTo(cx, cy - 29 * s); ctx.lineTo(cx + 5 * s, cy - 21 * s);
     ctx.fill();
-  } else if (def.style === 'knight') {
-    ctx.fillStyle = '#cfd8e0';
+  } else if (def.style === 'knight' || def.style === 'bulwark') {
+    ctx.fillStyle = def.style === 'bulwark' ? '#364047' : '#cfd8e0';
     ctx.beginPath();
     ctx.arc(cx, cy - 6 * s, 23 * s, Math.PI, 0);
     ctx.lineTo(cx + 22 * s, cy + 12 * s);
@@ -1652,12 +1793,18 @@ function drawAnimePortrait(canvas, def, facing = 1) {
     ctx.lineTo(cx - 22 * s, cy + 12 * s);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#263038';
+    ctx.fillStyle = def.style === 'bulwark' ? '#e5b85c' : '#263038';
     ctx.fillRect(cx - 15 * s, cy - 4 * s, 30 * s, 5 * s);
-    ctx.fillStyle = '#c94c44';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - 31 * s, 9 * s, 7 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (def.style === 'bulwark') {
+      ctx.fillStyle = '#e5b85c';
+      ctx.beginPath(); ctx.moveTo(cx - 18 * s, cy - 20 * s); ctx.lineTo(cx - 32 * s, cy - 38 * s); ctx.lineTo(cx - 11 * s, cy - 26 * s); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 18 * s, cy - 20 * s); ctx.lineTo(cx + 32 * s, cy - 38 * s); ctx.lineTo(cx + 11 * s, cy - 26 * s); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#c94c44';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 31 * s, 9 * s, 7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (def.style === 'mage') {
     ctx.fillStyle = def.c;
     ctx.beginPath();
@@ -1696,13 +1843,52 @@ function drawAnimePortrait(canvas, def, facing = 1) {
     ctx.beginPath();
     ctx.moveTo(cx + 20 * s, cy - 22 * s); ctx.lineTo(cx + 34 * s, cy - 40 * s); ctx.lineTo(cx + 12 * s, cy - 28 * s);
     ctx.fill(); ctx.stroke();
-  } else if (def.style === 'cleric') {
-    ctx.fillStyle = '#f3ece0';
+  } else if (def.style === 'cleric' || def.style === 'oracle') {
+    ctx.fillStyle = def.style === 'oracle' ? '#2c3254' : '#f3ece0';
     ctx.beginPath();
     ctx.arc(cx, cy - 16 * s, 24 * s, Math.PI * 1.05, Math.PI * 1.95);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = def.trim;
     ctx.fillRect(cx - 18 * s, cy - 22 * s, 36 * s, 3 * s);
+    if (def.style === 'oracle') {
+      ctx.beginPath(); ctx.arc(cx, cy - 25 * s, 5 * s, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (def.style === 'valkyrie') {
+    ctx.fillStyle = '#f2c6d4';
+    ctx.beginPath();
+    ctx.moveTo(cx - 24 * s, cy - 24 * s); ctx.lineTo(cx - 10 * s, cy - 18 * s); ctx.lineTo(cx - 20 * s, cy - 13 * s);
+    ctx.moveTo(cx + 24 * s, cy - 24 * s); ctx.lineTo(cx + 10 * s, cy - 18 * s); ctx.lineTo(cx + 20 * s, cy - 13 * s);
+    ctx.fill();
+    ctx.fillStyle = '#f7e5ef';
+    ctx.fillRect(cx - 16 * s, cy - 20 * s, 32 * s, 3 * s);
+  } else if (def.style === 'nomad') {
+    ctx.fillStyle = '#2a6366';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 24 * s, 26 * s, 11 * s, 0, Math.PI, 0);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#edc468';
+    ctx.fillRect(cx - 22 * s, cy - 23 * s, 44 * s, 4 * s);
+  } else if (def.style === 'sage') {
+    ctx.fillStyle = '#e8ca74';
+    ctx.fillRect(cx - 20 * s, cy - 21 * s, 40 * s, 3.5 * s);
+    ctx.fillStyle = '#5bb584';
+    ctx.beginPath(); ctx.arc(cx, cy - 20 * s, 4 * s, 0, Math.PI * 2); ctx.fill();
+  } else if (def.style === 'ronin') {
+    ctx.fillStyle = '#f0e6d2';
+    ctx.beginPath(); ctx.arc(cx + 16 * s, cy - 24 * s, 6 * s, 0.4, Math.PI * 1.6); ctx.fill();
+    ctx.fillStyle = '#45537a';
+    ctx.fillRect(cx - 18 * s, cy + 17 * s, 36 * s, 8 * s);
+  } else if (def.style === 'berserker') {
+    ctx.fillStyle = '#e0b972';
+    ctx.fillRect(cx - 22 * s, cy - 20 * s, 44 * s, 5 * s);
+    ctx.fillStyle = def.hair;
+    ctx.beginPath();
+    ctx.moveTo(cx - 16 * s, cy + 10 * s);
+    ctx.quadraticCurveTo(cx, cy + 29 * s, cx + 16 * s, cy + 10 * s);
+    ctx.lineTo(cx + 10 * s, cy + 15 * s);
+    ctx.lineTo(cx - 10 * s, cy + 15 * s);
+    ctx.closePath();
+    ctx.fill();
   } else if (def.style === 'myrmidon') {
     ctx.fillStyle = '#cf4854';
     ctx.fillRect(cx - 18 * s, cy + 16 * s, 36 * s, 9 * s);
@@ -1777,12 +1963,22 @@ function getEquipped(u) {
 function getEffAtk(u) {
   const eq = getEquipped(u);
   const weak = (u.statuses && u.statuses.weaken > 0) ? 3 : 0;
-  return Math.max(0, u.atk + (eq.atkMod || 0) - weak);
+  let bonus = 0;
+  if (u.skill && u.skill.id === 'bloodrage' && u.hp <= u.maxHp * 0.6) bonus += 3;
+  if (u.skill && u.skill.id === 'vanguard' && (u.stepsMoved || 0) >= 3) bonus += 2;
+  if (u.team === 'player' && units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.skill && a.skill.id === 'tactician' && chebyshev(a, u) <= 1)) {
+    bonus += 1;
+  }
+  return Math.max(0, u.atk + (eq.atkMod || 0) + bonus - weak);
 }
 function getEffDef(u) {
   const eq = getEquipped(u);
   const sund = (u.statuses && u.statuses.sunder > 0) ? 2 : 0;
-  return Math.max(0, u.def + (eq.defMod || 0) - sund);
+  let bonus = u.bonusDef || 0;
+  if (u.skill && u.skill.id === 'iron_wall' && terrain[u.y] && (terrain[u.y][u.x] === 'plain' || terrain[u.y][u.x] === 'forest')) {
+    bonus += 2;
+  }
+  return Math.max(0, u.def + (eq.defMod || 0) + bonus - sund);
 }
 function getEffMove(u) {
   const eq = getEquipped(u);
@@ -1799,17 +1995,52 @@ function getEffHeal(u) {
   const eq = getEquipped(u);
   return eq.heal || 0;
 }
+function getEffHealRange(u) {
+  const eq = getEquipped(u);
+  return eq.healRange || 1;
+}
+function hasAnyStatus(u) {
+  if (!u || !u.statuses) return false;
+  return (u.statuses.burn > 0 || u.statuses.poison > 0 || u.statuses.chill > 0 || u.statuses.sunder > 0 || u.statuses.weaken > 0);
+}
 function calcForecastDmg(a, d) {
   const eq = getEquipped(a);
-  const atk = getEffAtk(a);
+  let atk = getEffAtk(a);
   let def = getEffDef(d);
+  const dist = chebyshev(a, d);
+  const skA = a.skill ? a.skill.id : null;
+  const skD = d.skill ? d.skill.id : null;
+
+  if (skA === 'hawkeye' && dist >= 2) atk += 2;
+  if (skA === 'pyromancer' && d.statuses && d.statuses.burn > 0) atk += 2;
+  if (skA === 'heavy_swing' && d.hp === d.maxHp) atk += 2;
+  if (skA === 'tempest_mastery' && hasAnyStatus(d)) atk += 3;
+  if (skA === 'shadowstep' && units.some(al => alive(al) && al.team === a.team && al.id !== a.id && chebyshev(al, d) <= 1)) atk += 2;
+
   if (eq.effect === 'pierce') def = Math.floor(def * 0.5);
-  return Math.max(1, atk - def);
+  let dmg = Math.max(1, atk - def);
+
+  if (skD === 'aegis_bulwark' && (dist >= 2 || eq.isSpell)) dmg = Math.max(1, dmg - 3);
+  if (skD === 'wyvern_scale' && dist === 1 && !eq.isSpell) dmg = Math.max(1, dmg - 2);
+  return dmg;
 }
-function calcDodgeChance(d) {
-  let dodge = terrain[d.y][d.x] === 'forest' ? 0.15 : 0;
+function calcDodgeChance(d, attacker = null) {
+  const ignoreForest = attacker && attacker.skill && attacker.skill.id === 'deadeye';
+  let dodge = (!ignoreForest && terrain[d.y][d.x] === 'forest') ? 0.15 : 0;
   if (getEquipped(d).effect === 'evade') dodge += 0.15;
+  if (d.skill && d.skill.id === 'quickdraw') dodge += 0.10;
+  if (d.skill && d.skill.id === 'sky_grace' && attacker && !attacker.fly && !attacker.horse && chebyshev(attacker, d) === 1) dodge += 0.15;
   return Math.min(0.45, dodge);
+}
+function triggerAstralChorus(caster) {
+  const allies = units.filter(al => alive(al) && al.team === caster.team && al.id !== caster.id && al.hp < al.maxHp && chebyshev(al, caster) <= 1);
+  allies.forEach(al => {
+    const amt = Math.min(4, al.maxHp - al.hp);
+    al.hp += amt;
+    mapAnims.push({type: 'heal', x: al.x, y: al.y, t0: performance.now(), dur: 700});
+    mapAnims.push({type: 'float', x: al.x, y: al.y, text: `+${amt} HP`, color: '#ffe599', t0: performance.now(), dur: 860});
+  });
+  if (allies.length) addLog(`✧ <b>Astral Chorus</b> restores <b>+4 HP</b> to ${allies.length} nearby all${allies.length === 1 ? 'y' : 'ies'}!`);
 }
 const canReach = (a, b) => {
   const d = chebyshev(a, b);
@@ -1821,9 +2052,10 @@ function canReachWithAnyLoadout(u, target) {
   return u.loadout.some(item => !item.heal && d >= (item.minRange || 1) && d <= (item.range || 1));
 }
 function canHealWithAnyLoadout(u) {
-  const hasStaff = u.loadout ? u.loadout.some(it => it.heal > 0) : u.heal > 0;
-  if (!hasStaff) return false;
-  return units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.hp < a.maxHp && chebyshev(a, u) <= 1);
+  const staves = u.loadout ? u.loadout.filter(it => it.heal > 0) : (u.heal > 0 ? [{heal: u.heal, healRange: 1}] : []);
+  if (!staves.length) return false;
+  const maxHR = Math.max(...staves.map(s => s.healRange || 1));
+  return units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.hp < a.maxHp && chebyshev(a, u) <= maxHR);
 }
 function equipItem(u, idx) {
   if (!u || !u.loadout || idx < 0 || idx >= u.loadout.length || u.acted || gameBusy || duelBusy) return;
@@ -1836,7 +2068,7 @@ function equipItem(u, idx) {
     moveMap = computeReachable(u, getEffMove(u));
   } else {
     const canAtkNow = getEffHeal(u) === 0 && units.some(e => alive(e) && e.team === 'enemy' && canReach(u, e));
-    const canHealNow = getEffHeal(u) > 0 && units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.hp < a.maxHp && chebyshev(a, u) <= 1);
+    const canHealNow = getEffHeal(u) > 0 && units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.hp < a.maxHp && chebyshev(a, u) <= getEffHealRange(u));
     mode = canAtkNow ? 'attack' : canHealNow ? 'heal' : 'action';
   }
   toast(`${u.name} equipped ${eq.name}`);
@@ -2290,7 +2522,7 @@ function drawBattleMap(now) {
       mctx.strokeStyle = '#ffaba3';
       mctx.lineWidth = 1.8;
       mctx.stroke();
-    } else if (occ && canHighlightHeal && occ.team === 'player' && occ.id !== selActor.id && occ.hp < occ.maxHp && chebyshev(selActor, occ) <= 1) {
+    } else if (occ && canHighlightHeal && occ.team === 'player' && occ.id !== selActor.id && occ.hp < occ.maxHp && chebyshev(selActor, occ) <= getEffHealRange(selActor)) {
       const innerPts = octagonPoints(x, y, elev + 0.02, 0.44);
       tracePoly(mctx, innerPts);
       mctx.fillStyle = `rgba(92,204,136,${0.44 + 0.16 * Math.sin(tSec * 6)})`;
@@ -2684,7 +2916,6 @@ function drawStylizedJudgementRing(ctx, w, h, now, r) {
   const dt = Math.min(0.05, (now - r.lastTime) * 0.001);
   r.lastTime = now;
   if (!r.resolved) {
-    // Smoothly accelerate needle slightly during the sweep on top of per-combo speed escalation
     r.speed += r.accel * dt;
     r.angle += r.speed * dt;
     if (r.angle >= 360) {
@@ -2693,219 +2924,731 @@ function drawStylizedJudgementRing(ctx, w, h, now, r) {
     }
   }
 
-  const rcx = w * 0.5, rcy = h * 0.45;
-  const rad = Math.min(w, h) * 0.275;
+  const rcx = w * 0.5;
+  const rcy = h * 0.37;
+  const rad = Math.min(w * 0.25, h * 0.38);
+  const tiltY = 0.56;      // Dramatic ~35°–40° Shadow Hearts 3D tilt (not head-on!)
+  const tiltRoll = -0.10;  // Slight heroic 3D cant
+  const z = r.zone;        // Strictly 1 single slice per ring
   const t = now * 0.001;
-  const z = r.zone; // Always a SINGLE refined slice per ring
 
   ctx.save();
 
-  // Subtle ambient vignette halo behind astrolabe dial
-  const aura = ctx.createRadialGradient(rcx, rcy, rad * 0.2, rcx, rcy, rad * 1.55);
-  aura.addColorStop(0, 'rgba(14,22,20,0.84)');
-  aura.addColorStop(0.68, 'rgba(10,16,15,0.72)');
-  aura.addColorStop(1, 'rgba(10,16,15,0)');
-  ctx.fillStyle = aura;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad * 1.55, 0, Math.PI * 2);
-  ctx.fill();
+  // Soft elliptical ambient shadow floating beneath the tilted 3D ring
+  ctx.save();
+  ctx.translate(rcx + 4, rcy + 26);
+  ctx.rotate(tiltRoll);
+  ctx.scale(1, tiltY);
+  const shGrad = ctx.createRadialGradient(0, 0, rad * 0.2, 0, 0, rad * 1.24);
+  shGrad.addColorStop(0, 'rgba(6,10,12,0.72)');
+  shGrad.addColorStop(0.75, 'rgba(6,10,12,0.38)');
+  shGrad.addColorStop(1, 'rgba(6,10,12,0)');
+  ctx.fillStyle = shGrad;
+  ctx.beginPath(); ctx.arc(0, 0, rad * 1.24, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 
-  // Outer antique-brass bezel ring
-  const bezelGrad = ctx.createLinearGradient(rcx - rad, rcy - rad, rcx + rad, rcy + rad);
-  bezelGrad.addColorStop(0, '#f3d489');
-  bezelGrad.addColorStop(0.35, '#9d7a3b');
-  bezelGrad.addColorStop(0.7, '#e2bc6b');
-  bezelGrad.addColorStop(1, '#6f5527');
-  ctx.strokeStyle = bezelGrad;
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad + 18, 0, Math.PI * 2);
-  ctx.stroke();
+  // Enter 3D tilted plane for the physical Shadow Hearts disc
+  ctx.save();
+  ctx.translate(rcx, rcy);
+  ctx.rotate(tiltRoll);
+  ctx.scale(1, tiltY);
 
-  ctx.strokeStyle = 'rgba(247,223,158,0.28)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad + 13, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Engraved radial astrolabe degree ticks (every 10°, major every 30°)
-  for (let deg = 0; deg < 360; deg += 10) {
-    const a = (deg - 90) * Math.PI / 180;
-    const major = deg % 30 === 0;
-    const r0 = rad + (major ? 11 : 13.5);
-    const r1 = rad + 17.5;
-    ctx.strokeStyle = major ? 'rgba(245,214,138,0.75)' : 'rgba(245,214,138,0.28)';
-    ctx.lineWidth = major ? 1.6 : 1;
+  // Extruded 3D metallic-stone side thickness (gives authentic floating 3D disc depth)
+  const depthSteps = 12;
+  for (let d = depthSteps; d >= 1; d--) {
+    const shade = Math.round(32 + (depthSteps - d) * 4);
+    ctx.fillStyle = d === depthSteps ? '#161412' : `rgb(${shade + 16},${shade + 8},${shade})`;
     ctx.beginPath();
-    ctx.moveTo(rcx + Math.cos(a) * r0, rcy + Math.sin(a) * r0);
-    ctx.lineTo(rcx + Math.cos(a) * r1, rcy + Math.sin(a) * r1);
+    ctx.arc(0, d * 1.7, rad + 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Top weathered Shadow Hearts obsidian-slate stone disc face
+  const discGrad = ctx.createRadialGradient(-rad * 0.25, -rad * 0.25, rad * 0.08, 0, 0, rad + 4);
+  discGrad.addColorStop(0, '#3a4242');
+  discGrad.addColorStop(0.55, '#22282a');
+  discGrad.addColorStop(1, '#121618');
+  ctx.fillStyle = discGrad;
+  ctx.beginPath(); ctx.arc(0, 0, rad + 3, 0, Math.PI * 2); ctx.fill();
+
+  // Concentric engraved stone channels & radial division markings
+  ctx.strokeStyle = 'rgba(214,186,128,0.22)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, 0, rad * 0.72, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, rad * 0.42, 0, Math.PI * 2); ctx.stroke();
+
+  for (let deg = 0; deg < 360; deg += 30) {
+    const a = (deg - 90) * Math.PI / 180;
+    ctx.strokeStyle = deg % 90 === 0 ? 'rgba(232,196,122,0.34)' : 'rgba(214,186,128,0.14)';
+    ctx.lineWidth = deg % 90 === 0 ? 1.8 : 1;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * rad * 0.22, Math.sin(a) * rad * 0.22);
+    ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
     ctx.stroke();
   }
 
-  // Cardinal brass diamonds at 12, 3, 6, 9 o'clock
-  for (let i = 0; i < 4; i++) {
-    const a = (i * 90 - 90) * Math.PI / 180;
-    const dx = rcx + Math.cos(a) * (rad + 18);
-    const dy = rcy + Math.sin(a) * (rad + 18);
-    ctx.save();
-    ctx.translate(dx, dy);
-    ctx.rotate(a + Math.PI / 4);
-    ctx.fillStyle = i === 0 ? '#fff2c2' : '#e4bc68';
-    ctx.fillRect(-3.2, -3.2, 6.4, 6.4);
-    ctx.restore();
-  }
-
-  // Recessed obsidian-jade ring channel
-  ctx.strokeStyle = '#141e1d';
-  ctx.lineWidth = 24;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(255,244,210,0.09)';
-  ctx.lineWidth = 22;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Inner subtle rotating arcane filigree circle
+  // Subtle slow-rotating arcane gothic sigil ring inside stone face
   ctx.save();
-  ctx.translate(rcx, rcy);
-  ctx.rotate(-t * 0.45);
-  ctx.strokeStyle = 'rgba(228,185,98,0.24)';
-  ctx.lineWidth = 1.2;
-  ctx.setLineDash([5, 6]);
-  ctx.beginPath();
-  ctx.arc(0, 0, rad - 19, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.rotate(-t * 0.4);
+  ctx.strokeStyle = 'rgba(222,188,118,0.18)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([7, 8]);
+  ctx.beginPath(); ctx.arc(0, 0, rad * 0.56, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
-  const glyphs = ['✧', '◈', '✦', '☾', '✧', '◈', '✦', '☾'];
-  ctx.fillStyle = 'rgba(232,196,116,0.34)';
-  ctx.font = '10px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  glyphs.forEach((g, gi) => {
-    const ga = (gi / glyphs.length) * Math.PI * 2;
-    ctx.fillText(g, Math.cos(ga) * (rad - 27), Math.sin(ga) * (rad - 27));
-  });
   ctx.restore();
 
-  // SINGLE REFINED SLICE: Molten Gold Hit Zone with soft outer bloom & crisp end caps
+  // SIGNATURE SHADOW HEARTS FULL PIE-WEDGE HIT AREA (translucent molten amber-gold sector)
   const a0 = (z.hitStart - 90) * Math.PI / 180;
   const a1 = (z.hitEnd - 90) * Math.PI / 180;
   ctx.save();
-  ctx.shadowColor = 'rgba(244,199,98,0.68)';
-  ctx.shadowBlur = 14;
-  ctx.strokeStyle = '#dfa844';
-  ctx.lineWidth = 21;
+  const hitGrad = ctx.createRadialGradient(0, 0, rad * 0.14, 0, 0, rad);
+  hitGrad.addColorStop(0, 'rgba(255,224,116,0.42)');
+  hitGrad.addColorStop(0.6, 'rgba(242,174,56,0.78)');
+  hitGrad.addColorStop(1, 'rgba(255,212,92,0.92)');
+  ctx.fillStyle = hitGrad;
+  ctx.shadowColor = 'rgba(255,190,64,0.75)';
+  ctx.shadowBlur = 16;
   ctx.beginPath();
-  ctx.arc(rcx, rcy, rad, a0, a1);
-  ctx.stroke();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, rad - 1, a0, a1);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 
-  // Luminous golden inner highlight along hit slice
-  ctx.strokeStyle = '#fbe197';
-  ctx.lineWidth = 11;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad, a0 + 0.015, a1 - 0.015);
-  ctx.stroke();
-
-  // Nested Ruby-Crimson Critical Strike Zone (pulsing hot core)
+  // SIGNATURE SHADOW HEARTS CRIMSON STRIKE AREA (razor-bright ruby wedge at the trailing edge of the Hit slice!)
   const s0 = (z.strikeStart - 90) * Math.PI / 180;
   const s1 = (z.strikeEnd - 90) * Math.PI / 180;
   ctx.save();
-  ctx.shadowColor = 'rgba(235,72,62,0.85)';
-  ctx.shadowBlur = 16;
-  ctx.strokeStyle = '#cf372e';
-  ctx.lineWidth = 24;
+  const strGrad = ctx.createRadialGradient(0, 0, rad * 0.14, 0, 0, rad);
+  strGrad.addColorStop(0, 'rgba(255,120,104,0.65)');
+  strGrad.addColorStop(0.55, 'rgba(224,42,36,0.92)');
+  strGrad.addColorStop(1, 'rgba(255,96,78,0.98)');
+  ctx.fillStyle = strGrad;
+  ctx.shadowColor = 'rgba(255,66,52,0.9)';
+  ctx.shadowBlur = 18;
   ctx.beginPath();
-  ctx.arc(rcx, rcy, rad, s0, s1);
-  ctx.stroke();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, rad - 1, s0, s1);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 
-  ctx.strokeStyle = '#ff8b7d';
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.arc(rcx, rcy, rad, s0 + 0.008, s1 - 0.008);
-  ctx.stroke();
-
-  // Crisp gold end-cap dividers on the single slice
-  [a0, a1].forEach(capA => {
-    ctx.strokeStyle = '#fff5d4';
-    ctx.lineWidth = 2;
+  // Crisp glowing radial divider edges on the single wedge slice
+  [a0, s0, a1].forEach((edgeA, idx) => {
+    ctx.strokeStyle = idx === 1 ? 'rgba(255,215,196,0.92)' : 'rgba(255,244,196,0.86)';
+    ctx.lineWidth = idx === 1 ? 2.2 : 1.8;
     ctx.beginPath();
-    ctx.moveTo(rcx + Math.cos(capA) * (rad - 12), rcy + Math.sin(capA) * (rad - 12));
-    ctx.lineTo(rcx + Math.cos(capA) * (rad + 12), rcy + Math.sin(capA) * (rad + 12));
+    ctx.moveTo(Math.cos(edgeA) * rad * 0.16, Math.sin(edgeA) * rad * 0.16);
+    ctx.lineTo(Math.cos(edgeA) * rad, Math.sin(edgeA) * rad);
     ctx.stroke();
   });
 
-  // Glowing comet wake behind sweeping indicator needle
+  // Heavy bronze-iron riveted Shadow Hearts outer frame
+  const rimGrad = ctx.createLinearGradient(-rad, -rad, rad, rad);
+  rimGrad.addColorStop(0, '#f2d38a');
+  rimGrad.addColorStop(0.32, '#8f6c34');
+  rimGrad.addColorStop(0.68, '#d4aa57');
+  rimGrad.addColorStop(1, '#574220');
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 8.5;
+  ctx.beginPath(); ctx.arc(0, 0, rad + 4, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,242,202,0.45)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, 0, rad + 8.5, 0, Math.PI * 2); ctx.stroke();
+
+  // Perimeter rivets + 12 o'clock golden start crest
+  for (let i = 0; i < 12; i++) {
+    const ra = (i * 30 - 90) * Math.PI / 180;
+    ctx.fillStyle = i === 0 ? '#fff4c8' : '#caa052';
+    ctx.beginPath();
+    ctx.arc(Math.cos(ra) * (rad + 4), Math.sin(ra) * (rad + 4), i === 0 ? 4.4 : 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // SHADOW HEARTS RADIANT SWEEPING JUDGEMENT BAR + LUMINOUS LIGHT FAN WAKE
   const na = (r.angle - 90) * Math.PI / 180;
-  const trailSpan = Math.min(r.angle, 30) * Math.PI / 180;
-  if (trailSpan > 0.02) {
-    for (let seg = 0; seg < 6; seg++) {
-      const f0 = seg / 6, f1 = (seg + 1) / 6;
-      ctx.strokeStyle = `rgba(255,244,200,${f0 * 0.42})`;
-      ctx.lineWidth = 14 * (0.4 + f0 * 0.6);
+  const fanDeg = Math.min(r.angle, 38);
+  if (fanDeg > 1) {
+    for (let seg = 0; seg < 7; seg++) {
+      const f0 = seg / 7, f1 = (seg + 1) / 7;
+      const fa0 = na - (fanDeg * (1 - f0)) * Math.PI / 180;
+      const fa1 = na - (fanDeg * (1 - f1)) * Math.PI / 180;
+      ctx.fillStyle = `rgba(255,244,196,${f0 * 0.34})`;
       ctx.beginPath();
-      ctx.arc(rcx, rcy, rad, na - trailSpan * (1 - f0), na - trailSpan * (1 - f1));
-      ctx.stroke();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, rad - 1, fa0, fa1);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 
-  // Sculpted ornate lance needle
+  // Glowing white-gold sweeping Judgement Bar beam
   ctx.save();
-  ctx.translate(rcx, rcy);
   ctx.rotate(na);
-  ctx.shadowColor = 'rgba(255,246,204,0.85)';
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = '#fffaf0';
+  ctx.shadowColor = 'rgba(255,248,205,0.95)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.moveTo(-12, -2.5);
-  ctx.lineTo(rad + 18, 0);
-  ctx.lineTo(-12, 2.5);
+  ctx.moveTo(8, -2.6);
+  ctx.lineTo(rad + 10, 0);
+  ctx.lineTo(8, 2.6);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = '#d9a443';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#ffdb7d';
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.restore();
 
-  // Central jeweled astrolabe hub
-  ctx.fillStyle = '#182422';
-  ctx.beginPath(); ctx.arc(rcx, rcy, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#f2ce78';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(rcx, rcy, 12, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#fff2c2';
-  ctx.beginPath(); ctx.arc(rcx, rcy, 4.5, 0, Math.PI * 2); ctx.fill();
+  // Ornate central metallic bronze spindle hub
+  ctx.fillStyle = '#1b1d1e';
+  ctx.beginPath(); ctx.arc(0, 0, rad * 0.17, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e5bd66';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(0, 0, rad * 0.17, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff0be';
+  ctx.beginPath(); ctx.arc(0, 0, rad * 0.065, 0, Math.PI * 2); ctx.fill();
 
-  // Center Typography: Combo Counter, Multiplier, and Speed Gauge
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f7efe0';
-  ctx.font = '700 12px Georgia, serif';
-  ctx.fillText(`CHAIN ${r.level} / 5`, rcx, rcy - 24);
-  ctx.fillStyle = '#f5d27a';
-  ctx.font = '700 11px system-ui';
-  ctx.fillText(`×${r.mult.toFixed(2)}  ·  ${Math.round(r.speed)}°/s`, rcx, rcy + 31);
-
-  // Expanding shockwave ripple when player stops the needle
+  // Expanding 3D-tilted shockwave ring on stop!
   if (r.resolved && r.resolvedAt) {
     const p = clamp((now - r.resolvedAt) / 260, 0, 1);
-    const burstCol = r.outcome === 'crit' ? 'rgba(255,105,88,' : r.outcome === 'hit' ? 'rgba(250,214,116,' : 'rgba(170,185,180,';
+    const burstCol = r.outcome === 'crit' ? 'rgba(255,96,76,' : r.outcome === 'hit' ? 'rgba(255,216,104,' : 'rgba(170,185,180,';
     ctx.strokeStyle = `${burstCol}${1 - p})`;
-    ctx.lineWidth = 5 * (1 - p) + 1;
+    ctx.lineWidth = 6 * (1 - p) + 1.5;
     ctx.beginPath();
-    ctx.arc(rcx, rcy, rad + p * 34, 0, Math.PI * 2);
+    ctx.arc(0, 0, rad + p * 42, 0, Math.PI * 2);
     ctx.stroke();
+  }
 
-    ctx.fillStyle = r.outcome === 'crit' ? '#ff9382' : r.outcome === 'hit' ? '#ffe28c' : '#b7c2be';
-    ctx.font = '800 16px Georgia, serif';
-    const label = r.outcome === 'crit' ? 'STRIKE CRIT!' : r.outcome === 'hit' ? 'HIT!' : 'MISS';
-    ctx.fillText(label, rcx, rcy - rad - 26);
+  ctx.restore(); // Exit 3D tilted plane so HUD text stays razor sharp!
+
+  // Clean un-skewed Shadow Hearts Combo & Speed Readout floating beneath the tilted ring
+  ctx.textAlign = 'center';
+  const infoY = rcy + rad * tiltY + 34;
+  ctx.fillStyle = 'rgba(10,16,15,0.78)';
+  ctx.beginPath();
+  ctx.roundRect(rcx - 104, infoY - 14, 208, 22, 99);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(228,185,98,0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = '#f8f0df';
+  ctx.font = '700 11.5px Georgia, serif';
+  ctx.fillText(`CHAIN ${r.level} / 5  ·  ×${r.mult.toFixed(2)}  ·  ${Math.round(r.speed)}°/s`, rcx, infoY + 1);
+
+  if (r.resolved && r.resolvedAt) {
+    const p = clamp((now - r.resolvedAt) / 260, 0, 1);
+    ctx.save();
+    ctx.font = '800 22px Georgia, serif';
+    const label = r.outcome === 'crit' ? 'STRIKE!!' : r.outcome === 'hit' ? 'HIT!' : 'MISS';
+    const col = r.outcome === 'crit' ? '#ff7c6e' : r.outcome === 'hit' ? '#ffe07d' : '#c0cbc7';
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillText(label, rcx + 2, rcy - rad * tiltY - 16 - p * 12 + 2);
+    ctx.fillStyle = col;
+    ctx.fillText(label, rcx, rcy - rad * tiltY - 16 - p * 12);
+    ctx.restore();
   }
 
   ctx.restore();
+}
+
+/* --- ARTICULATED FIRE EMBLEM AWAKENING / ENGAGE MULTI-LIMB BATTLE RIG --- */
+function drawHeldWeaponArticulated(ctx, u, eq, s) {
+  const kind = u.weapon || 'sword';
+  const outline = '#17191d';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (kind === 'sword') {
+    // Sleek anime blade with crossguard
+    ctx.fillStyle = '#dfe8f0';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, -3 * s);
+    ctx.lineTo(36 * s, -4.5 * s);
+    ctx.lineTo(44 * s, 0);
+    ctx.lineTo(36 * s, 4.5 * s);
+    ctx.lineTo(0, 3 * s);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Fuller glint
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.4 * s;
+    ctx.beginPath(); ctx.moveTo(4 * s, -1 * s); ctx.lineTo(34 * s, -1 * s); ctx.stroke();
+    // Crossguard & pommel
+    ctx.fillStyle = u.trim || '#e5bd66';
+    ctx.fillRect(-3 * s, -9 * s, 5 * s, 18 * s);
+    ctx.strokeRect(-3 * s, -9 * s, 5 * s, 18 * s);
+    ctx.fillStyle = '#5e3c24';
+    ctx.fillRect(-11 * s, -2.2 * s, 8 * s, 4.4 * s);
+  } else if (kind === 'lance') {
+    ctx.strokeStyle = '#754d2d';
+    ctx.lineWidth = 4 * s;
+    ctx.beginPath(); ctx.moveTo(-24 * s, 0); ctx.lineTo(36 * s, 0); ctx.stroke();
+    ctx.fillStyle = '#dce6ef';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(32 * s, -6 * s); ctx.lineTo(54 * s, 0); ctx.lineTo(32 * s, 6 * s);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = u.trim || '#e5bd66';
+    ctx.fillRect(28 * s, -5 * s, 4 * s, 10 * s);
+  } else if (kind === 'axe') {
+    ctx.strokeStyle = '#6e4729';
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath(); ctx.moveTo(-14 * s, 0); ctx.lineTo(34 * s, 0); ctx.stroke();
+    ctx.fillStyle = '#cad5de';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(22 * s, -2 * s);
+    ctx.quadraticCurveTo(32 * s, -18 * s, 42 * s, -12 * s);
+    ctx.quadraticCurveTo(46 * s, 0, 42 * s, 12 * s);
+    ctx.quadraticCurveTo(32 * s, 18 * s, 22 * s, 2 * s);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath(); ctx.arc(33 * s, 0, 11 * s, -0.8, 0.8); ctx.stroke();
+  } else if (kind === 'bow') {
+    ctx.strokeStyle = '#825531';
+    ctx.lineWidth = 3.8 * s;
+    ctx.beginPath();
+    ctx.arc(2 * s, 0, 22 * s, -Math.PI * 0.44, Math.PI * 0.44);
+    ctx.stroke();
+    ctx.strokeStyle = '#f5ebd1';
+    ctx.lineWidth = 1.3 * s;
+    ctx.beginPath();
+    ctx.moveTo(6 * s, -21 * s); ctx.lineTo(-4 * s, 0); ctx.lineTo(6 * s, 21 * s);
+    ctx.stroke();
+    // Nocked arrow
+    ctx.strokeStyle = '#fff5cf';
+    ctx.lineWidth = 2.2 * s;
+    ctx.beginPath(); ctx.moveTo(-4 * s, 0); ctx.lineTo(28 * s, 0); ctx.stroke();
+  } else if (kind === 'staff') {
+    ctx.strokeStyle = '#7c5330';
+    ctx.lineWidth = 3.6 * s;
+    ctx.beginPath(); ctx.moveTo(-16 * s, 0); ctx.lineTo(32 * s, 0); ctx.stroke();
+    ctx.fillStyle = '#f7d87c';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath(); ctx.arc(36 * s, 0, 7 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(36 * s, 0, 3 * s, 0, Math.PI * 2); ctx.fill();
+  } else if (kind.includes('tome')) {
+    const glow = kind === 'fire tome' ? '#ff8b42'
+      : kind === 'ice tome' ? '#6cd4ff'
+      : kind === 'bolt tome' ? '#f5df5b'
+      : kind === 'holy tome' ? '#ffe899'
+      : '#b078e8';
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#2d232b';
+    ctx.strokeStyle = u.trim || '#e5bd66';
+    ctx.lineWidth = 1.8 * s;
+    ctx.fillRect(6 * s, -9 * s, 14 * s, 18 * s);
+    ctx.strokeRect(6 * s, -9 * s, 14 * s, 18 * s);
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(13 * s, 0, 4.5 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawArticulatedLimb(ctx, x0, y0, ang1, len1, ang2, len2, w1, w2, col1, col2, s) {
+  const jx = x0 + Math.cos(ang1) * len1;
+  const jy = y0 + Math.sin(ang1) * len1;
+  const ex = jx + Math.cos(ang1 + ang2) * len2;
+  const ey = jy + Math.sin(ang1 + ang2) * len2;
+
+  ctx.lineCap = 'round';
+  // Upper segment with crisp anime dark outline
+  ctx.strokeStyle = '#17191d';
+  ctx.lineWidth = (w1 + 3) * s;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(jx, jy); ctx.stroke();
+  ctx.strokeStyle = col1;
+  ctx.lineWidth = w1 * s;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(jx, jy); ctx.stroke();
+
+  // Lower segment
+  ctx.strokeStyle = '#17191d';
+  ctx.lineWidth = (w2 + 3) * s;
+  ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.strokeStyle = col2;
+  ctx.lineWidth = w2 * s;
+  ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(ex, ey); ctx.stroke();
+
+  return {jx, jy, ex, ey, endAng: ang1 + ang2};
+}
+
+function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, alpha, t, scale) {
+  const s = scale;
+  const pose = rig.pose || 'idle';
+  const pt = clamp(rig.poseT || 0, 0, 1);
+  const stride = rig.stride || 0;
+  const eq = getEquipped(u);
+
+  // Compute independent joint kinematics for Fire Emblem Awakening / Engage lifelike motion!
+  let torsoLean = 0;
+  let crouchY = 0;
+  let fHip = 0.22, fKnee = 0.25, bHip = -0.32, bKnee = 0.35;
+  let fSh = 0.45, fElb = -0.75, bSh = -0.35, bElb = -0.55;
+  let wpnExtraAng = -0.35;
+  let capeTrail = Math.sin(t * 3.2) * 0.14;
+  let headTilt = 0;
+  let wingFlap = Math.sin(t * 7.5);
+
+  const breathe = Math.sin(t * 3.4 + (u.num || 0)) * 2.2 * s;
+
+  if (pose === 'idle') {
+    torsoLean = 0.05 + Math.sin(t * 3.4) * 0.03;
+    fSh = 0.42 + Math.sin(t * 3.4) * 0.08;
+    fElb = -0.82 - Math.sin(t * 3.4) * 0.06;
+    bSh = -0.38 - Math.sin(t * 3.4) * 0.06;
+    if (u.weapon === 'bow') { fSh = -0.15; fElb = -0.1; bSh = -0.4; bElb = -0.9; wpnExtraAng = 0.1; }
+    if (u.weapon.includes('tome')) { fSh = -0.2; fElb = -0.6; bSh = -0.6; bElb = -0.5; }
+  } else if (pose === 'windup') {
+    torsoLean = -0.24 * pt;
+    crouchY = 7 * s * pt;
+    fHip = 0.45 * pt; fKnee = 0.55 * pt;
+    bHip = -0.58 * pt; bKnee = 0.55 * pt;
+    fSh = lerp(0.4, -2.05, pt); fElb = lerp(-0.8, -0.45, pt);
+    bSh = lerp(-0.35, 0.55, pt); bElb = -0.7;
+    wpnExtraAng = -0.55;
+    capeTrail = -0.45 * pt;
+  } else if (pose === 'dash') {
+    torsoLean = 0.34;
+    crouchY = 4 * s + Math.abs(Math.sin(stride)) * -5 * s;
+    const sw = Math.sin(stride);
+    fHip = sw * 0.85; fKnee = Math.max(0.15, -Math.cos(stride) * 0.95);
+    bHip = -sw * 0.85; bKnee = Math.max(0.15, Math.cos(stride) * 0.95);
+    fSh = -0.95 - sw * 0.35; fElb = -0.55;
+    bSh = 0.75 + sw * 0.45; bElb = -0.85;
+    wpnExtraAng = -0.65;
+    capeTrail = -0.78 + Math.sin(stride * 2) * 0.14;
+    wingFlap = Math.sin(t * 16);
+  } else if (pose === 'leap') {
+    torsoLean = 0.22 - pt * 0.15;
+    fHip = 0.65; fKnee = 0.85;
+    bHip = -0.75; bKnee = 0.45;
+    fSh = lerp(-2.2, 0.25, pt); fElb = lerp(-0.4, -0.15, pt);
+    bSh = -1.1; bElb = -0.6;
+    wpnExtraAng = lerp(-0.8, 0.35, pt);
+    capeTrail = -0.9;
+    wingFlap = Math.sin(t * 18);
+  } else if (pose === 'swing' || pose === 'cleave') {
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.22, 0.36, ease);
+    crouchY = 5 * s * Math.sin(pt * Math.PI);
+    fHip = 0.52; fKnee = 0.48;
+    bHip = -0.68; bKnee = 0.32;
+    fSh = lerp(-2.15, 0.68, ease);
+    fElb = lerp(-0.55, -0.05, ease);
+    bSh = lerp(0.5, -1.15, ease);
+    bElb = -0.5;
+    wpnExtraAng = lerp(-0.6, 0.42, ease);
+    capeTrail = -0.65;
+  } else if (pose === 'thrust') {
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.18, 0.42, ease);
+    crouchY = 6 * s;
+    fHip = 0.68; fKnee = 0.52;
+    bHip = -0.82; bKnee = 0.22;
+    fSh = lerp(-0.85, -0.04, ease);
+    fElb = lerp(-1.25, 0.05, ease);
+    bSh = -0.95; bElb = -0.65;
+    wpnExtraAng = 0.02;
+    capeTrail = -0.75;
+  } else if (pose === 'bow_draw') {
+    torsoLean = -0.1;
+    crouchY = 3 * s;
+    fHip = 0.35; fKnee = 0.32; bHip = -0.45; bKnee = 0.32;
+    fSh = -0.08; fElb = 0.04;
+    bSh = lerp(-0.2, -2.55, pt); bElb = lerp(-0.4, 1.35, pt);
+    wpnExtraAng = 0.04;
+  } else if (pose === 'cast') {
+    torsoLean = -0.08 + pt * 0.24;
+    fHip = 0.16; fKnee = 0.28; bHip = -0.22; bKnee = 0.45;
+    fSh = lerp(-1.35, -0.12, pt); fElb = lerp(-0.9, -0.08, pt);
+    bSh = lerp(-1.6, -0.45, pt); bElb = -0.35;
+    capeTrail = -0.55 + Math.sin(t * 9) * 0.18;
+    headTilt = -0.08;
+  } else if (pose === 'hit') {
+    torsoLean = -0.38 * Math.sin(pt * Math.PI);
+    crouchY = 6 * s * Math.sin(pt * Math.PI);
+    fHip = 0.42; fKnee = 0.68; bHip = -0.35; bKnee = 0.55;
+    fSh = -0.95; fElb = -0.8; bSh = -1.25; bElb = -0.4;
+    headTilt = -0.25 * Math.sin(pt * Math.PI);
+    capeTrail = 0.45;
+  } else if (pose === 'evade') {
+    torsoLean = -0.32;
+    crouchY = 9 * s;
+    fHip = -0.4; fKnee = 0.9; bHip = 0.35; bKnee = 0.85;
+    fSh = 0.6; fElb = -1.1; bSh = -0.9; bElb = -0.8;
+    capeTrail = 0.6;
+  } else if (pose === 'defeat') {
+    torsoLean = 0.52;
+    crouchY = 18 * s;
+    fHip = 1.1; fKnee = 1.4; bHip = 0.6; bKnee = 1.3;
+    fSh = 0.9; fElb = -0.3; bSh = 0.7; bElb = -0.2;
+    headTilt = 0.35;
+  }
+
+  const y = groundY + offY;
+
+  ctx.save();
+  // Dynamic ground contact shadow
+  const airH = Math.max(0, groundY - y);
+  const shScale = clamp(1 - airH / 160, 0.45, 1);
+  ctx.fillStyle = `rgba(12,20,16,${0.44 * shScale})`;
+  ctx.beginPath();
+  ctx.ellipse(x, groundY + 4, 34 * s * shScale, 10 * s * shScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  if (facing < 0) ctx.scale(-1, 1);
+  if (flash > 0) ctx.filter = 'brightness(3.0) contrast(1.4)';
+
+  const outline = '#17191d';
+  let riderOffY = 0;
+
+  // --- ARTICULATED MOUNTS (WARHORSE / PEGASUS / WYVERN) ---
+  if (u.horse || u.fly) {
+    riderOffY = -20 * s;
+    const isPegasus = u.style === 'pegasus' || u.style === 'valkyrie';
+    const gallop = pose === 'dash' || pose === 'swing' || pose === 'thrust' ? Math.sin(stride) : Math.sin(t * 4) * 0.16;
+
+    // Back Wing (for Pegasus / Wyvern)
+    if (u.fly) {
+      ctx.save();
+      ctx.translate(-4 * s, -36 * s);
+      ctx.rotate(-0.45 + wingFlap * 0.55);
+      ctx.fillStyle = isPegasus ? '#dce8f5' : '#632924';
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.8 * s;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.quadraticCurveTo(-24 * s, -32 * s, -44 * s, -12 * s);
+      ctx.quadraticCurveTo(-24 * s, 4 * s, 0, 8 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Mount Legs (4 independently galloping jointed legs for horses, clawed legs for flyers)
+    if (u.horse) {
+      const mCol = u.mount || '#8b5738';
+      drawArticulatedLimb(ctx, -14 * s, -24 * s, Math.PI * 0.5 + gallop * 0.7, 13 * s, -0.35 - gallop * 0.4, 12 * s, 5, 4, mCol, '#362720', s);
+      drawArticulatedLimb(ctx, 14 * s, -24 * s, Math.PI * 0.5 - gallop * 0.75, 13 * s, 0.45 + gallop * 0.35, 12 * s, 5, 4, mCol, '#362720', s);
+    }
+
+    // Mount Body
+    ctx.fillStyle = u.mount || '#8b5738';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, -28 * s, 24 * s, 12 * s, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Mount Neck & Head
+    const neckBob = Math.sin(stride || t * 3.5) * 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(15 * s, -32 * s);
+    ctx.quadraticCurveTo(24 * s, -48 * s + neckBob, 32 * s, -42 * s + neckBob);
+    ctx.lineTo(36 * s, -35 * s + neckBob);
+    ctx.lineTo(24 * s, -30 * s + neckBob);
+    ctx.lineTo(18 * s, -22 * s);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Front Horse Legs
+    if (u.horse) {
+      const mCol = u.mount || '#8b5738';
+      drawArticulatedLimb(ctx, -10 * s, -22 * s, Math.PI * 0.5 - gallop * 0.65, 13 * s, -0.3 + gallop * 0.35, 12 * s, 5.5, 4.2, mCol, '#2e211a', s);
+      drawArticulatedLimb(ctx, 17 * s, -22 * s, Math.PI * 0.5 + gallop * 0.7, 13 * s, 0.4 - gallop * 0.35, 12 * s, 5.5, 4.2, mCol, '#2e211a', s);
+    }
+
+    // Front Wing (articulated sweeping wing!)
+    if (u.fly) {
+      ctx.save();
+      ctx.translate(-2 * s, -34 * s);
+      ctx.rotate(-0.2 + wingFlap * 0.65);
+      ctx.fillStyle = isPegasus ? (u.style === 'valkyrie' ? '#faf0f6' : '#f2f8ff') : '#8f3f36';
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2 * s;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.quadraticCurveTo(-22 * s, -36 * s, -48 * s, -14 * s);
+      ctx.quadraticCurveTo(-24 * s, 8 * s, 0, 10 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // --- ARTICULATED HUMAN / HERO BODY ---
+  const hipX = 0;
+  const hipY = -28 * s + crouchY + breathe * 0.45 + riderOffY;
+
+  // Dynamic Flowing Cape behind body
+  ctx.save();
+  ctx.translate(hipX - 4 * s, hipY - 18 * s);
+  ctx.rotate(torsoLean + capeTrail);
+  ctx.fillStyle = u.cape || u.c;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1.8 * s;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-18 * s, 12 * s, -24 * s, 32 * s);
+  ctx.lineTo(-4 * s, 30 * s);
+  ctx.quadraticCurveTo(2 * s, 14 * s, 4 * s, 4 * s);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // Back Leg (independent hip + knee joints, foot units only)
+  if (!u.horse && !u.fly) {
+    drawArticulatedLimb(ctx, hipX - 3 * s, hipY, Math.PI * 0.5 + bHip, 15 * s, bKnee, 14 * s, 6.2, 5.4, '#2f3538', '#3c2e26', s);
+  }
+
+  // Torso Pivot
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(torsoLean);
+
+  const shY = -20 * s;
+
+  // Back Arm (independent shoulder & elbow + optional Shield!)
+  const backHand = drawArticulatedLimb(ctx, -3 * s, shY + 2 * s, Math.PI * 0.5 + bSh, 12 * s, bElb, 11 * s, 5.2, 4.4, u.c, u.skin, s);
+  if (u.style === 'knight' || u.style === 'bulwark') {
+    ctx.save();
+    ctx.translate(backHand.ex, backHand.ey);
+    ctx.fillStyle = u.style === 'bulwark' ? '#2c343a' : '#cfd8e0';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    ctx.moveTo(-7 * s, -12 * s); ctx.lineTo(7 * s, -12 * s); ctx.lineTo(6 * s, 6 * s); ctx.lineTo(0, 14 * s); ctx.lineTo(-6 * s, 6 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = u.trim;
+    ctx.fillRect(-2 * s, -9 * s, 4 * s, 16 * s);
+    ctx.restore();
+  }
+
+  // Torso Armor / Tunic
+  ctx.fillStyle = u.c;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 2 * s;
+  ctx.beginPath();
+  ctx.moveTo(-8 * s, -22 * s);
+  ctx.lineTo(9 * s, -22 * s);
+  ctx.lineTo(7 * s, 2 * s);
+  ctx.lineTo(-7 * s, 2 * s);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Trim / Belt / Pauldron
+  ctx.fillStyle = u.trim;
+  ctx.fillRect(-7.5 * s, -5 * s, 15 * s, 4 * s);
+  ctx.beginPath(); ctx.arc(4 * s, shY + 1 * s, 5.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Head + Expressive Anime Face + Signature Headgear
+  ctx.save();
+  ctx.translate(1 * s, -26 * s);
+  ctx.rotate(headTilt - torsoLean * 0.35);
+
+  // Back long hair
+  if (['mira','celica','odette','noel','elowen','vesper','isolde','talia','kaede','lyra'].includes(u.id)) {
+    ctx.fillStyle = u.hair;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.ellipse(-6 * s, -4 * s, 9 * s, 13 * s, 0.25, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+
+  // Face oval
+  ctx.fillStyle = u.skin;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1.8 * s;
+  ctx.beginPath();
+  ctx.arc(0, -8 * s, 10.5 * s, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  // Anime Eye (side-3/4 profile facing right)
+  if (u.style !== 'knight' && u.style !== 'bulwark' && u.style !== 'hexer') {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(4.5 * s, -8 * s, 3 * s, 2.6 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = u.eye;
+    ctx.beginPath(); ctx.arc(5.2 * s, -8 * s, 1.8 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(4.6 * s, -9 * s, 0.8 * s, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Hair Crown & Class Headgear
+  ctx.fillStyle = u.hair;
+  ctx.beginPath();
+  ctx.arc(-1 * s, -11 * s, 10.8 * s, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  if (u.style === 'mage') {
+    ctx.fillStyle = u.c;
+    ctx.beginPath(); ctx.ellipse(0, -16 * s, 17 * s, 4 * s, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10 * s, -17 * s); ctx.lineTo(-4 * s, -34 * s); ctx.lineTo(10 * s, -17 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (u.style === 'knight' || u.style === 'bulwark') {
+    ctx.fillStyle = u.style === 'bulwark' ? '#364047' : '#cfd8e0';
+    ctx.beginPath(); ctx.arc(0, -9 * s, 11.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = u.style === 'bulwark' ? '#e5b85c' : '#263038';
+    ctx.fillRect(1 * s, -10 * s, 10 * s, 3 * s);
+    ctx.fillStyle = u.style === 'bulwark' ? '#e5b85c' : '#c94c44';
+    ctx.beginPath(); ctx.ellipse(-2 * s, -22 * s, 6 * s, 4 * s, -0.2, 0, Math.PI * 2); ctx.fill();
+  } else if (u.style === 'lord' || u.style === 'sage' || u.style === 'valkyrie') {
+    ctx.fillStyle = u.trim;
+    ctx.fillRect(-9 * s, -16 * s, 19 * s, 2.8 * s);
+  } else if (u.style === 'archer' || u.style === 'shaman' || u.style === 'hexer' || u.style === 'nomad') {
+    ctx.fillStyle = u.style === 'archer' ? '#4d7042' : u.style === 'nomad' ? '#2a6366' : u.cape;
+    ctx.beginPath(); ctx.arc(-2 * s, -10 * s, 12.2 * s, Math.PI * 0.72, Math.PI * 2.05); ctx.fill(); ctx.stroke();
+    if (u.style === 'hexer') {
+      ctx.fillStyle = '#ff6b52';
+      ctx.beginPath(); ctx.arc(4.5 * s, -8 * s, 2 * s, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (u.style === 'cleric' || u.style === 'oracle') {
+    ctx.fillStyle = u.style === 'oracle' ? '#2c3254' : '#f3ece0';
+    ctx.beginPath(); ctx.arc(-2 * s, -11 * s, 12 * s, Math.PI * 0.78, Math.PI * 2.02); ctx.fill(); ctx.stroke();
+  } else if (u.style === 'wyvern' || u.style === 'brute') {
+    ctx.fillStyle = '#ead9b7';
+    ctx.beginPath(); ctx.moveTo(0, -17 * s); ctx.lineTo(8 * s, -27 * s); ctx.lineTo(5 * s, -15 * s); ctx.fill(); ctx.stroke();
+  } else if (u.style === 'berserker') {
+    ctx.fillStyle = u.hair;
+    ctx.beginPath(); ctx.moveTo(2 * s, -2 * s); ctx.lineTo(10 * s, 2 * s); ctx.lineTo(4 * s, 6 * s); ctx.closePath(); ctx.fill();
+  } else if (u.style === 'thief') {
+    ctx.fillStyle = '#2b5248';
+    ctx.fillRect(-1 * s, -6 * s, 11 * s, 5 * s);
+  }
+  ctx.restore(); // end head
+
+  // Front Leg (drawn in front of lower tunic for foot units)
+  ctx.restore(); // temporarily exit torso rotate so front leg attaches cleanly at hip
+  if (!u.horse && !u.fly) {
+    drawArticulatedLimb(ctx, hipX + 3 * s, hipY, Math.PI * 0.5 + fHip, 15 * s, fKnee, 14 * s, 6.4, 5.6, '#394347', '#4a382e', s);
+  } else {
+    // Rider boot tucked into stirrup
+    drawArticulatedLimb(ctx, hipX + 2 * s, hipY, Math.PI * 0.42, 11 * s, 0.75, 10 * s, 5.5, 4.8, '#394347', '#4a382e', s);
+  }
+
+  // Front Weapon Arm (re-enter torso pivot so weapon arm sits crisply in foreground!)
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(torsoLean);
+  const frontHand = drawArticulatedLimb(ctx, 4 * s, shY + 2 * s, Math.PI * 0.5 + fSh, 12.5 * s, fElb, 11.5 * s, 5.6, 4.6, u.c, u.skin, s);
+
+  // Held Weapon articulated right from the hand joint!
+  ctx.save();
+  ctx.translate(frontHand.ex, frontHand.ey);
+  ctx.rotate(frontHand.endAng + wpnExtraAng);
+  drawHeldWeaponArticulated(ctx, u, eq, s);
+  ctx.restore();
+
+  ctx.restore(); // end torso weapon arm
+  ctx.restore(); // end fighter root
 }
 
 function drawDuelFrame(now) {
@@ -2983,8 +3726,8 @@ function drawDuelFrame(now) {
   // Subtle octagonal arena floor markings
   ctx.strokeStyle = 'rgba(255,244,208,0.16)';
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(w * 0.26, h * 0.80, w * 0.13, h * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(w * 0.74, h * 0.80, w * 0.13, h * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(w * 0.26, h * 0.82, w * 0.13, h * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(w * 0.74, h * 0.82, w * 0.13, h * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
 
   // Anime Speed Lines during intense leaps & crits
   if (ds.speedLines > 0) {
@@ -3000,15 +3743,12 @@ function drawDuelFrame(now) {
   }
 
   // Fighter positions (Left = Player, Right = Enemy)
-  const baseLX = w * 0.26, baseRX = w * 0.74, groundY = h * 0.80;
+  const baseLX = w * 0.26, baseRX = w * 0.74, groundY = h * 0.82;
   const lx = baseLX + ds.leftOffsetX;
   const rx = baseRX + ds.rightOffsetX;
-  const ly = groundY + ds.leftOffsetY - (ds.left.fly ? 18 + Math.sin(t * 5) * 5 : 0);
-  const ry = groundY + ds.rightOffsetY - (ds.right.fly ? 18 + Math.sin(t * 5) * 5 : 0);
-
-  const spSize = Math.min(w * 0.22, h * 0.46);
-  const spH = spSize * (28 / 24);
-  const fIdx = Math.floor(t * 4.5) % 2;
+  const lFly = ds.left.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
+  const rFly = ds.right.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
+  const rigScale = clamp(Math.min(w / 560, h / 315), 0.72, 1.32);
 
   // Arcane Floor Rune under levitating spellcasters
   if (ds.castAura) {
@@ -3019,9 +3759,9 @@ function drawDuelFrame(now) {
     ctx.rotate(t * 3.5);
     ctx.strokeStyle = ca.col;
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, spSize * 0.56, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 56 * rigScale, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([8, 6]);
-    ctx.beginPath(); ctx.arc(0, 0, spSize * 0.40, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 40 * rigScale, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
 
@@ -3034,43 +3774,17 @@ function drawDuelFrame(now) {
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Afterimage Motion Trails while moving/leaping!
+  // Articulated Afterimage Motion Trails!
   for (let i = ds.trails.length - 1; i >= 0; i--) {
     const tr = ds.trails[i];
-    tr.life -= 0.08;
+    tr.life -= 0.09;
     if (tr.life <= 0) { ds.trails.splice(i, 1); continue; }
-    const sp = buildPixelSprite(tr.u, fIdx, tr.facing);
-    ctx.save();
-    ctx.globalAlpha = tr.life * 0.38;
-    ctx.translate(tr.x, tr.y - spH * 0.42);
-    ctx.rotate(tr.rot || 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sp, Math.round(-spSize / 2), Math.round(-spH * 0.44), Math.round(spSize), Math.round(spH));
-    ctx.restore();
+    drawArticulatedFighter(ctx, tr.u, tr.x, groundY, tr.offY, tr.facing, tr.rig, 0, tr.life * 0.30, t, rigScale);
   }
 
-  const drawFighter = (u, x, y, facing, flash, alpha, rot) => {
-    ctx.save();
-    // Dynamic ground shadow scales down as fighter jumps/levitates higher
-    const airH = Math.max(0, groundY - y);
-    const shScale = clamp(1 - airH / 160, 0.45, 1);
-    ctx.fillStyle = `rgba(12,20,16,${0.44 * shScale})`;
-    ctx.beginPath();
-    ctx.ellipse(x, groundY + 4, spSize * 0.34 * shScale, spSize * 0.11 * shScale, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.globalAlpha = alpha;
-    ctx.translate(x, y - spH * 0.42);
-    ctx.rotate(rot || 0);
-    const sp = buildPixelSprite(u, fIdx, facing);
-    ctx.imageSmoothingEnabled = false;
-    if (flash > 0) ctx.filter = 'brightness(3.2) contrast(1.4)';
-    ctx.drawImage(sp, Math.round(-spSize / 2), Math.round(-spH * 0.44), Math.round(spSize), Math.round(spH));
-    ctx.restore();
-  };
-
-  drawFighter(ds.left, lx, ly, 1, ds.leftFlash, ds.leftAlpha, ds.leftRot);
-  drawFighter(ds.right, rx, ry, -1, ds.rightFlash, ds.rightAlpha, ds.rightRot);
+  // Draw Both Articulated Awakening / Engage Style Fighters!
+  drawArticulatedFighter(ctx, ds.left, lx, groundY, ds.leftOffsetY + lFly, 1, ds.leftRig, ds.leftFlash, ds.leftAlpha, t, rigScale);
+  drawArticulatedFighter(ctx, ds.right, rx, groundY, ds.rightOffsetY + rFly, -1, ds.rightRig, ds.rightFlash, ds.rightAlpha, t, rigScale);
 
   // Bespoke Weapon & Elemental Spell Projectiles / Slash Arcs
   if (ds.fx) {
@@ -3103,7 +3817,6 @@ function drawDuelFrame(now) {
       ctx.beginPath(); ctx.arc(4, -6, 11, -Math.PI * 0.5, Math.PI * 0.5); ctx.fill();
       ctx.restore();
     } else if (k === 'wave') {
-      // Runeblade golden crescent shockwave
       const wx = lerp(sx, ex, p), wy = lerp(sy, ey, p);
       ctx.save();
       ctx.translate(wx, wy);
@@ -3128,7 +3841,6 @@ function drawDuelFrame(now) {
       ctx.fillStyle = orb;
       ctx.beginPath(); ctx.arc(mx, my, k === 'eclipse' ? 34 : 26, 0, Math.PI * 2); ctx.fill();
     } else if (k === 'frost') {
-      // Triple crystalline Frost Lances streaking horizontally
       for (let f = -1; f <= 1; f++) {
         const fp = clamp(p * 1.2 - Math.abs(f) * 0.12, 0, 1);
         const mx = lerp(sx, ex, fp), my = lerp(sy, ey, fp) + f * 16;
@@ -3145,7 +3857,6 @@ function drawDuelFrame(now) {
         ctx.restore();
       }
     } else if (k === 'lightning') {
-      // Sky-to-target jagged Arc Bolt!
       ctx.save();
       ctx.strokeStyle = '#fff9c4';
       ctx.shadowColor = '#f5dc58';
@@ -3159,7 +3870,6 @@ function drawDuelFrame(now) {
       ctx.stroke();
       ctx.restore();
     } else if (k === 'drain') {
-      // Nosferatu: crimson-violet blast to enemy, then emerald-gold soul orbs flowing BACK to caster!
       const mx = p < 0.55 ? lerp(sx, ex, p / 0.55) : lerp(ex, sx, (p - 0.55) / 0.45);
       const my = lerp(sy, ey, 0.5) - Math.sin(p * Math.PI * 2) * 26;
       const orb = ctx.createRadialGradient(mx, my, 2, mx, my, 24);
@@ -3171,7 +3881,6 @@ function drawDuelFrame(now) {
       ctx.fillStyle = orb;
       ctx.beginPath(); ctx.arc(mx, my, 24, 0, Math.PI * 2); ctx.fill();
     } else if (k === 'holy') {
-      // Solar Smite: radiant heavenly pillar of golden light descending on target
       ctx.save();
       const bw = 44 * Math.sin(p * Math.PI);
       const grad = ctx.createLinearGradient(ex - bw, 0, ex + bw, 0);
@@ -3231,7 +3940,7 @@ function drawDuelFrame(now) {
     ctx.restore();
   }
 
-  // Stylized Astrolabe Judgement Ring overlay
+  // 3D-Tilted Shadow Hearts Judgement Ring overlay
   if (ds.ring && ds.ring.active) {
     drawStylizedJudgementRing(ctx, w, h, now, ds.ring);
   }
@@ -3241,24 +3950,28 @@ function drawDuelFrame(now) {
 
 let ringResolver = null;
 function startJudgementRingStep(level, attacker) {
-  // Single slice per ring ALWAYS; indicator smoothly speeds up across combos (190 -> 314°/s + gentle sweep accel)
+  // Single Shadow Hearts wedge slice per ring; smooth combo speed-up + hero skill modifiers!
   const eq = getEquipped(attacker);
-  const baseSpeed = 190 + (level - 1) * 28 + (level - 1) * (level - 1) * 1.5;
+  const sk = attacker.skill ? attacker.skill.id : null;
+  let baseSpeed = 190 + (level - 1) * 28 + (level - 1) * (level - 1) * 1.5;
+  if (sk === 'lunar_tempo') baseSpeed = Math.max(150, baseSpeed - 25);
+
   const accel = 18 + (level - 1) * 4;
-  const hitBonus = eq.effect === 'wide_ring' ? 10 : 0;
-  const critBonus = eq.effect === 'crit_edge' ? 8 : 0;
+  const hitBonus = (eq.effect === 'wide_ring' ? 10 : 0) + (sk === 'lunar_tempo' ? 10 : 0);
+  const critBonus = (eq.effect === 'crit_edge' ? 8 : 0) + (sk === 'quickdraw' ? 4 : 0) + (sk === 'deadeye' ? 6 : 0);
 
   const hitW = Math.max(32, 62 - (level - 1) * 7) + hitBonus;
   const strikeW = Math.min(hitW - 8, Math.max(8, 15 - (level - 1) * 1.6) + critBonus);
-  const mult = 1 + (level - 1) * 0.25; // 1.00 -> 2.00
+  const mult = 1 + (level - 1) * 0.25;
 
-  // Single slice placed cleanly in [75°, 325° - hitW] for fair reaction time from 12 o'clock
+  // Shadow Hearts style: Crimson Strike wedge sits at the TRAILING edge of the amber-gold Hit wedge!
   const start = 78 + Math.random() * Math.max(20, (320 - 78 - hitW));
   const end = start + hitW;
-  const mid = (start + end) * 0.5;
   const zone = {
-    hitStart: start, hitEnd: end,
-    strikeStart: mid - strikeW / 2, strikeEnd: mid + strikeW / 2
+    hitStart: start,
+    hitEnd: end,
+    strikeStart: end - strikeW,
+    strikeEnd: end
   };
 
   $('ringTapHint').classList.add('show');
@@ -3283,7 +3996,6 @@ function startJudgementRingStep(level, attacker) {
 function resolveJudgementRing(userTapped) {
   if (!duelState || !duelState.ring || duelState.ring.resolved) return;
   const r = duelState.ring;
-  // 120ms debounce so the attack-confirm tap never accidentally stops the first ring
   if (userTapped && performance.now() - r.openedAt < 120) return;
 
   r.resolved = true;
@@ -3341,18 +4053,18 @@ function spawnDuelDust(x, y, dir, count = 4) {
   }
 }
 
-function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, rotPeak, dur, leaveTrail = false) {
+function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, poseName, dur, leaveTrail = false) {
   const ds = duelState;
   if (!ds) return Promise.resolve();
   const canvas = $('duelCanvas');
   const w = canvas.getBoundingClientRect().width || 680;
-  const h = canvas.getBoundingClientRect().height || 380;
   const baseX = isLeft ? w * 0.26 : w * 0.74;
-  const groundY = h * 0.80;
   const u = isLeft ? ds.left : ds.right;
+  const rig = isLeft ? ds.leftRig : ds.rightRig;
   const facing = isLeft ? 1 : -1;
   const t0 = performance.now();
   let lastTrail = 0;
+  const startStride = rig.stride || 0;
 
   return new Promise(resolve => {
     function step(now) {
@@ -3361,14 +4073,21 @@ function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, rotPeak, dur
       const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       const curX = lerp(fromX, toX, ease);
       const curY = lerp(fromY, toY, ease) - Math.sin(p * Math.PI) * arcH;
-      const curRot = Math.sin(p * Math.PI) * rotPeak;
 
-      if (isLeft) { ds.leftOffsetX = curX; ds.leftOffsetY = curY; ds.leftRot = curRot; }
-      else { ds.rightOffsetX = curX; ds.rightOffsetY = curY; ds.rightRot = curRot; }
+      rig.pose = poseName;
+      rig.poseT = p;
+      rig.stride = startStride + p * (poseName === 'dash' ? Math.PI * 3.2 : Math.PI * 1.2);
 
-      if (leaveTrail && now - lastTrail > 38) {
+      if (isLeft) { ds.leftOffsetX = curX; ds.leftOffsetY = curY; }
+      else { ds.rightOffsetX = curX; ds.rightOffsetY = curY; }
+
+      if (leaveTrail && now - lastTrail > 44) {
         lastTrail = now;
-        ds.trails.push({u, x: baseX + curX, y: groundY + curY, facing, rot: curRot, life: 1});
+        ds.trails.push({
+          u, x: baseX + curX, offY: curY, facing,
+          rig: {pose: rig.pose, poseT: rig.poseT, stride: rig.stride},
+          life: 1
+        });
       }
 
       if (p < 1) requestAnimationFrame(step);
@@ -3381,29 +4100,30 @@ function animateFighterMotion(isLeft, fromX, toX, fromY, toY, arcH, rotPeak, dur
 function applySpellAndWeaponEffect(attacker, defender, eq, dealtDmg, dx, dy) {
   if (!eq.effect || !duelState) return '';
   if (!defender.statuses) defender.statuses = {burn: 0, poison: 0, chill: 0, sunder: 0, weaken: 0};
+  const extraTurn = (attacker.skill && attacker.skill.id === 'hexmaster') ? 1 : 0;
 
   if (eq.effect === 'burn' && alive(defender)) {
-    defender.statuses.burn = 2;
+    defender.statuses.burn = 2 + extraTurn;
     duelState.floats.push({x: dx, y: dy - 72, text: 'BURNED!', col: '#ff9c59', t0: performance.now(), size: 17});
     return ' Target burned!';
   }
   if (eq.effect === 'chill' && alive(defender)) {
-    defender.statuses.chill = 1;
+    defender.statuses.chill = 1 + extraTurn;
     duelState.floats.push({x: dx, y: dy - 72, text: 'CHILLED -2 MOV', col: '#8be0ff', t0: performance.now(), size: 16});
     return ' Movement chilled!';
   }
   if (eq.effect === 'poison' && alive(defender)) {
-    defender.statuses.poison = 2;
+    defender.statuses.poison = 2 + extraTurn;
     duelState.floats.push({x: dx, y: dy - 72, text: 'POISONED!', col: '#9af089', t0: performance.now(), size: 17});
     return ' Target poisoned!';
   }
   if (eq.effect === 'sunder' && alive(defender)) {
-    defender.statuses.sunder = 2;
+    defender.statuses.sunder = 2 + extraTurn;
     duelState.floats.push({x: dx, y: dy - 72, text: 'SUNDER -2 DEF', col: '#d8a6ff', t0: performance.now(), size: 16});
     return ' Armor sundered!';
   }
   if (eq.effect === 'weaken' && alive(defender)) {
-    defender.statuses.weaken = 2;
+    defender.statuses.weaken = 2 + extraTurn;
     duelState.floats.push({x: dx, y: dy - 72, text: 'WEAKEN -3 ATK', col: '#e7baff', t0: performance.now(), size: 16});
     return ' Attack weakened!';
   }
@@ -3425,8 +4145,8 @@ function applySpellAndWeaponEffect(attacker, defender, eq, dealtDmg, dx, dy) {
     if (nearby) {
       nearby.hp = Math.max(0, nearby.hp - 4);
       mapAnims.push({type: 'float', x: nearby.x, y: nearby.y, text: '⚡ -4', color: '#ffec7a', t0: performance.now(), dur: 950});
-      addLog(`⚡ <b>Arc Bolt</b> chains <b>4 DMG</b> to ${nearby.name}!`);
-      return ` Chained ⚡4 to ${nearby.name}!`;
+      addLog(`⚡ <b>${eq.name}</b> chains <b>4 DMG</b> to ${nearby.name}!`);
+      return ` Chained 4 to ${nearby.name}!`;
     }
   }
   if (eq.effect === 'knockback' && alive(defender)) {
@@ -3451,83 +4171,82 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
   const h = canvas.getBoundingClientRect().height || 380;
   const ax = isLeft ? w * 0.26 : w * 0.74;
   const dx = isLeft ? w * 0.74 : w * 0.26;
-  const ay = h * 0.72, dy = h * 0.72, groundY = h * 0.80;
+  const ay = h * 0.72, dy = h * 0.72, groundY = h * 0.82;
   const dir = isLeft ? 1 : -1;
+  const aRig = isLeft ? ds.leftRig : ds.rightRig;
+  const dRig = isLeft ? ds.rightRig : ds.leftRig;
 
   const isSpell = eq.isSpell;
   const isRangedThrow = ['arrow', 'thrown_spear', 'thrown_axe', 'thrown_knife', 'wave'].includes(eq.fx);
   const startOffX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
   const startOffY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
 
-  // Dynamic Character Movement Choreography per Weapon/Class!
+  // Articulated Fire Emblem Awakening / Engage Movement Choreography!
   if (isSpell) {
-    // Mages & Clerics levitate upward over a rotating elemental sigil, surge forward, and cast!
     const auraCol = eq.fx === 'fire' ? '#ff9347' : eq.fx === 'frost' ? '#70d8ff' : eq.fx === 'lightning' ? '#f7e063' : eq.fx === 'holy' ? '#ffeb99' : '#b774f2';
     ds.castAura = {x: ax, col: auraCol};
-    await animateFighterMotion(isLeft, startOffX, -dir * 12, startOffY, -32, 8, -dir * 0.08, 170, false);
+    await animateFighterMotion(isLeft, startOffX, -dir * 12, startOffY, -28, 8, 'cast', 180, false);
     if (eq.fx === 'frost') SFX.frost();
     else if (eq.fx === 'lightning') SFX.bolt();
     else if (eq.fx === 'holy') SFX.heal();
     else SFX.magic();
-    await animateFighterMotion(isLeft, -dir * 12, dir * 32, -32, -26, 6, dir * 0.16, 130, true);
-    ds.fx = {kind: eq.fx, fromX: ax + dir * 48, fromY: ay - 46, toX: dx, toY: dy - 18, t0: performance.now(), dur: 330};
-    await pause(330);
+    await animateFighterMotion(isLeft, -dir * 12, dir * 34, -28, -22, 6, 'cast', 130, true);
+    ds.fx = {kind: eq.fx, fromX: ax + dir * 50, fromY: ay - 44, toX: dx, toY: dy - 18, t0: performance.now(), dur: 320};
+    await pause(320);
     ds.fx = null;
     ds.castAura = null;
   } else if (isRangedThrow) {
-    // Archers & Thrown-Weapon fighters spring back, hop-draw/wind-up, then lunge forward on release!
     spawnDuelDust(ax, groundY, -dir, 4);
-    await animateFighterMotion(isLeft, startOffX, -dir * 26, startOffY, -16, 14, -dir * 0.18, 150, true);
+    const drawPose = eq.fx === 'arrow' ? 'bow_draw' : 'windup';
+    await animateFighterMotion(isLeft, startOffX, -dir * 24, startOffY, -8, 12, drawPose, 170, true);
     if (eq.fx === 'arrow') SFX.bow(); else SFX.slash();
-    await animateFighterMotion(isLeft, -dir * 26, dir * 24, -16, 0, 10, dir * 0.14, 120, true);
-    ds.fx = {kind: eq.fx, fromX: ax + dir * 34, fromY: ay - 22, toX: dx, toY: dy - 18, t0: performance.now(), dur: 290};
-    await pause(290);
+    await animateFighterMotion(isLeft, -dir * 24, dir * 20, -8, 0, 8, eq.fx === 'arrow' ? 'bow_draw' : 'swing', 120, true);
+    ds.fx = {kind: eq.fx, fromX: ax + dir * 36, fromY: ay - 22, toX: dx, toY: dy - 18, t0: performance.now(), dur: 280};
+    await pause(280);
     ds.fx = null;
   } else {
-    // Melee Dash / Gallop / Dive-Bomb Choreography — varies dynamically across combo hits 1..5!
-    const lungeX = (dx - ax) * 0.64;
+    // Melee Running Stride + Articulated Weapon Swing / Thrust / Aerial Dive!
+    const lungeX = (dx - ax) * 0.62;
+    const strikePose = eq.fx === 'thrust' ? 'thrust' : eq.fx === 'cleave' ? 'cleave' : 'swing';
+
     if (comboStep === 1) {
-      // Anticipation crouch / soar-up
       if (attacker.fly) {
-        await animateFighterMotion(isLeft, startOffX, -dir * 24, startOffY, -46, 16, -dir * 0.16, 150, true);
+        await animateFighterMotion(isLeft, startOffX, -dir * 26, startOffY, -44, 16, 'windup', 150, true);
       } else {
         spawnDuelDust(ax, groundY, dir, 5);
-        await animateFighterMotion(isLeft, startOffX, -dir * 22, startOffY, 4, 0, -dir * 0.14, 120, false);
+        await animateFighterMotion(isLeft, startOffX, -dir * 20, startOffY, 0, 0, 'windup', 125, false);
+        // Full articulated running stride across the field!
+        await animateFighterMotion(isLeft, -dir * 20, lungeX * 0.72, 0, 0, attacker.horse ? 18 : 8, 'dash', 180, true);
+        spawnDuelDust(ax + lungeX * 0.68, groundY, dir, 5);
       }
     }
     SFX.slash();
     if (isCrit || comboStep >= 3) ds.speedLines = 1;
 
-    if (attacker.fly) {
-      // Aerial dive-bomb swoop!
-      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, lungeX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, -8, 18, dir * 0.28, 190, true);
-    } else if (attacker.horse) {
-      // Cavalry gallop charge with dust puffs!
-      spawnDuelDust(ax + lungeX * 0.35, groundY, dir, 6);
-      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, lungeX, 0, 0, 22, dir * 0.18, 210, true);
-    } else {
-      // Athletic combo chain: alternate leaping slash, rising cut, aerial vault, cross-cut, meteor plunge!
-      const hopArc = comboStep === 5 ? 64 : comboStep === 3 ? 46 : comboStep === 2 ? 16 : 28;
-      const tilt = comboStep % 2 === 0 ? -dir * 0.22 : dir * 0.26;
-      const targetX = lungeX + (comboStep % 2 === 0 ? dir * 16 : -dir * 6);
-      spawnDuelDust(ax + (isLeft ? ds.leftOffsetX : ds.rightOffsetX), groundY, dir, 4);
-      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, 0, 0, hopArc, tilt, 190, true);
+    const hopArc = comboStep === 5 ? 60 : comboStep === 3 ? 42 : attacker.fly ? 18 : 22;
+    const targetX = lungeX + (comboStep % 2 === 0 ? dir * 14 : -dir * 4);
+    const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
+    const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
+    if (comboStep >= 3) {
+      await animateFighterMotion(isLeft, curX, targetX, curY, 0, hopArc, 'leap', 160, true);
     }
-    ds.fx = {kind: eq.fx || 'slash', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 210};
+    await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, comboStep < 3 ? hopArc : 6, strikePose, 145, true);
+    ds.fx = {kind: eq.fx || 'slash', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 200};
   }
 
-  // Dodge check (Forest 15% + Kestrel Shadow Dirk 15%) or Ring Whiff
-  const dodged = forceMiss || Math.random() < calcDodgeChance(defender);
+  // Dodge check (Talia's Deadeye Focus ignores forest dodge!)
+  const dodged = forceMiss || Math.random() < calcDodgeChance(defender, attacker);
   if (dodged) {
     SFX.miss();
     spawnDuelDust(dx, groundY, -dir, 5);
-    await animateFighterMotion(!isLeft, 0, dir * 38, 0, 0, 16, dir * 0.18, 150, true);
+    await animateFighterMotion(!isLeft, 0, dir * 38, 0, 0, 14, 'evade', 150, true);
     ds.floats.push({x: dx, y: dy - 42, text: forceMiss ? 'WHIFF!' : 'MISS!', col: '#d8e3e0', t0: performance.now(), size: 24});
     $('duelMessage').textContent = forceMiss
       ? `${attacker.name}'s strike misses the ring!`
       : `${defender.name} nimbly evades the strike!`;
-    await pause(260);
-    await animateFighterMotion(!isLeft, dir * 38, 0, 0, 0, 10, 0, 140, false);
+    await pause(240);
+    await animateFighterMotion(!isLeft, dir * 38, 0, 0, 0, 8, 'dash', 140, false);
+    dRig.pose = 'idle';
   } else {
     const baseDmg = calcForecastDmg(attacker, defender);
     const critMult = isCrit ? (eq.effect === 'crit_edge' ? 1.8 : 1.5) : 1;
@@ -3550,7 +4269,6 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
       size: isCrit ? 30 : 26
     });
 
-    // Apply spell / weapon special effect on first landed hit (or drain every hit!)
     let extraNote = '';
     if (comboStep === 1 || eq.effect === 'drain') {
       extraNote = applySpellAndWeaponEffect(attacker, defender, eq, amount, dx, dy);
@@ -3561,30 +4279,41 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
       : `${attacker.name} strikes ${defender.name} for ${amount} damage!`) + extraNote;
     updateDuelBars(ds.left, ds.right);
 
-    // Defender recoil stagger hop
-    await animateFighterMotion(!isLeft, 0, dir * (isCrit ? 28 : 16), 0, 0, 10, dir * 0.2, 110, false);
+    // Defender articulated recoil stagger!
+    await animateFighterMotion(!isLeft, 0, dir * (isCrit ? 28 : 16), 0, 0, 8, 'hit', 120, false);
     ds.leftFlash = 0; ds.rightFlash = 0;
     if (defender.hp <= 0) {
-      if (isLeft) ds.rightAlpha = 0.22; else ds.leftAlpha = 0.22;
+      dRig.pose = 'defeat';
+      if (isLeft) ds.rightAlpha = 0.35; else ds.leftAlpha = 0.35;
+      // On-kill hero skills (Isolde Gale Surge, Lyra Astral Chorus)
+      if (attacker.skill && attacker.skill.id === 'gale_surge' && alive(attacker)) {
+        attacker.hp = Math.min(attacker.maxHp, attacker.hp + 5);
+        attacker.bonusDef = 2;
+        duelState.floats.push({x: ax, y: ay - 54, text: 'GALE SURGE +5 HP', col: '#9ef5c0', t0: performance.now(), size: 16});
+        updateDuelBars(ds.left, ds.right);
+      } else if (attacker.skill && attacker.skill.id === 'astral_chorus') {
+        triggerAstralChorus(attacker);
+      }
     } else {
-      await animateFighterMotion(!isLeft, dir * (isCrit ? 28 : 16), 0, 0, 0, 6, 0, 120, false);
+      await animateFighterMotion(!isLeft, dir * (isCrit ? 28 : 16), 0, 0, 0, 4, 'dash', 115, false);
+      dRig.pose = 'idle';
     }
   }
 
   ds.fx = null;
 
-  // Return attacker smoothly back to starting stance (or stay poised nearby during melee combo chain!)
+  // Return attacker smoothly back to starting stance
   if (!keepForward || isSpell || isRangedThrow || forceMiss || !alive(defender)) {
     const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
     const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
     if (Math.abs(curX) > 2 || Math.abs(curY) > 2) {
-      await animateFighterMotion(isLeft, curX, 0, curY, 0, isSpell ? 0 : 26, -dir * 0.14, 210, false);
+      await animateFighterMotion(isLeft, curX, 0, curY, 0, isSpell ? 0 : 24, isSpell ? 'idle' : 'evade', 200, false);
       spawnDuelDust(ax, groundY, -dir, 3);
     }
+    aRig.pose = 'idle';
   } else {
-    // Brief dynamic step-back poise mid-combo so next lunge flows seamlessly!
     const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
-    await animateFighterMotion(isLeft, curX, curX - dir * 32, 0, 0, 14, -dir * 0.12, 130, false);
+    await animateFighterMotion(isLeft, curX, curX - dir * 28, 0, 0, 12, 'windup', 125, false);
   }
 }
 
@@ -3594,22 +4323,23 @@ async function runCombatDuel(attacker, defender) {
   const right = attacker.team === 'player' ? defender : attacker;
   duelState = {
     left, right,
-    leftOffsetX: 0, leftOffsetY: 0, leftRot: 0, leftFlash: 0, leftAlpha: 1,
-    rightOffsetX: 0, rightOffsetY: 0, rightRot: 0, rightFlash: 0, rightAlpha: 1,
+    leftOffsetX: 0, leftOffsetY: 0, leftFlash: 0, leftAlpha: 1,
+    rightOffsetX: 0, rightOffsetY: 0, rightFlash: 0, rightAlpha: 1,
+    leftRig: {pose: 'idle', poseT: 0, stride: 0},
+    rightRig: {pose: 'idle', poseT: 0, stride: 0},
     inForest: terrain[defender.y][defender.x] === 'forest' || terrain[attacker.y][attacker.x] === 'forest',
     fx: null, castAura: null, sparks: [], dust: [], trails: [], floats: [], shake: 0, speedLines: 0, ring: null
   };
   openDuelHUD(attacker, defender);
   const eq = getEquipped(attacker);
   $('duelMessage').textContent = `${attacker.name} engages ${defender.name} with ${eq.name}!`;
-  await pause(240);
+  await pause(220);
 
-  // Player Attack: Judgement Ring Combo (Single Slice, Accelerating Needle) vs Classic
   if (combatMode === 'ring' && attacker.team === 'player') {
     for (let lvl = 1; lvl <= 5 && alive(defender); lvl++) {
       $('duelMessage').textContent = lvl === 1
-        ? `Stop the Ritual Ring! (${eq.name})`
-        : `Combo Chain ${lvl} / 5 — needle accelerating!`;
+        ? `Stop the Judgement Ring! (${eq.name})`
+        : `Combo Chain ${lvl} / 5 — bar accelerating!`;
       const res = await startJudgementRingStep(lvl, attacker);
       if (res.outcome === 'miss') {
         await performDuelStrike(attacker, defender, 1, false, true, lvl, false);
@@ -3619,26 +4349,26 @@ async function runCombatDuel(attacker, defender) {
         const canContinue = lvl < 5;
         await performDuelStrike(attacker, defender, hitMult, res.outcome === 'crit', false, lvl, canContinue);
         if (!alive(defender)) break;
-        await pause(120);
+        await pause(110);
       }
     }
-    // Ensure attacker returns cleanly home after combo ends
     if (duelState && (Math.abs(duelState.leftOffsetX) > 2 || Math.abs(duelState.leftOffsetY) > 2)) {
-      await animateFighterMotion(true, duelState.leftOffsetX, 0, duelState.leftOffsetY, 0, 24, -0.14, 200, false);
+      await animateFighterMotion(true, duelState.leftOffsetX, 0, duelState.leftOffsetY, 0, 22, 'evade', 190, false);
+      duelState.leftRig.pose = 'idle';
     }
   } else {
     await performDuelStrike(attacker, defender, 1, false, false, 1, false);
   }
 
-  await pause(200);
+  await pause(180);
 
   // Counterattack — STRICT RULE: Dead units NEVER counterattack!
   if (alive(defender) && alive(attacker) && canReach(defender, attacker)) {
     updateDuelForecast(defender, attacker);
     $('duelMessage').textContent = `${defender.name} counterattacks!`;
-    await pause(200);
+    await pause(190);
     await performDuelStrike(defender, attacker, 1, false, false, 1, false);
-    await pause(220);
+    await pause(200);
   }
 
   $('duelOverlay').classList.remove('show');
@@ -3700,6 +4430,7 @@ function renderDeployScreen() {
           <span><b>${h.range}</b> RNG</span>
           ${h.heal ? `<span><b>${h.heal}</b> HEAL</span>` : ''}
         </div>
+        ${h.skill ? `<div class="hero-skill"><b>${h.skill.name}:</b> ${h.skill.desc}</div>` : ''}
       </div>`;
     btn.onclick = () => {
       SFX.click();
@@ -3737,6 +4468,8 @@ function spawnBattleUnits() {
       equipIdx: 0,
       weapon: d.loadout ? d.loadout[0].kind : d.weapon,
       statuses: {burn: 0, poison: 0, chill: 0, sunder: 0, weaken: 0},
+      stepsMoved: 0,
+      bonusDef: 0,
       x: sx, y: sy,
       moved: false, acted: false
     });
@@ -3846,7 +4579,7 @@ function renderBattleUI() {
     row.onclick = () => { SFX.click(); setSelection(byId(row.dataset.id)); };
   });
 
-  // Inspect Card (shows effective stats & active statuses)
+  // Inspect Card (shows effective stats, active statuses & signature skill)
   const u = byId(inspectId) || byId(selectedId) || units.find(x => alive(x));
   if (u) {
     const eq = getEquipped(u);
@@ -3872,8 +4605,9 @@ function renderBattleUI() {
         <div class="stat-box"><b>${getEffAtk(u)}</b>ATK</div>
         <div class="stat-box"><b>${getEffDef(u)}</b>DEF</div>
         <div class="stat-box"><b>${getEffMove(u)}</b>MOV</div>
-        <div class="stat-box"><b>${effHeal ? effHeal : rngLabel}</b>${effHeal ? 'HEAL' : 'RNG'}</div>
-      </div>`;
+        <div class="stat-box"><b>${effHeal ? effHeal : rngLabel}</b>${effHeal ? `HEAL R${getEffHealRange(u)}` : 'RNG'}</div>
+      </div>
+      ${u.skill ? `<div class="inspect-skill"><b>${u.skill.name}:</b> ${u.skill.desc}</div>` : ''}`;
     drawAnimePortrait($('inspectPortraitCanvas'), u, u.team === 'enemy' ? -1 : 1);
   }
 
@@ -3889,7 +4623,7 @@ function renderBattleUI() {
       <div class="loadout-grid">
         ${actor.loadout.map((item, idx) => {
           const active = idx === (actor.equipIdx || 0);
-          const statBadge = item.heal ? `HEAL ${item.heal}` : `ATK ${Math.max(0, actor.atk + (item.atkMod || 0))} · R${item.minRange === item.range ? item.range : `${item.minRange}-${item.range}`}`;
+          const statBadge = item.heal ? `HEAL ${item.heal} · R${item.healRange || 1}` : `ATK ${Math.max(0, actor.atk + (item.atkMod || 0))} · R${item.minRange === item.range ? item.range : `${item.minRange}-${item.range}`}`;
           return `<button class="loadout-btn ${item.isSpell ? 'spell' : ''} ${active ? 'active' : ''}" data-idx="${idx}" ${!ready ? 'disabled' : ''}>${item.name}<small>${statBadge}</small></button>`;
         }).join('')}
       </div>
@@ -3904,8 +4638,9 @@ function renderBattleUI() {
 
   // Action Buttons
   const actorHeal = actor ? getEffHeal(actor) : 0;
+  const actorHealRng = actor ? getEffHealRange(actor) : 1;
   const hasEnemy = ready && actorHeal === 0 && units.some(e => alive(e) && e.team === 'enemy' && canReach(actor, e));
-  const hasAlly = ready && actorHeal > 0 && units.some(a => alive(a) && a.team === 'player' && a.id !== actor.id && a.hp < a.maxHp && chebyshev(actor, a) <= 1);
+  const hasAlly = ready && actorHeal > 0 && units.some(a => alive(a) && a.team === 'player' && a.id !== actor.id && a.hp < a.maxHp && chebyshev(actor, a) <= actorHealRng);
 
   $('attackBtn').disabled = !hasEnemy;
   $('healBtn').disabled = !hasAlly;
@@ -3929,7 +4664,7 @@ function updateForecastBar(target) {
   }
   const eq = getEquipped(actor);
   const dmg = calcForecastDmg(actor, target);
-  const hit = Math.round((1 - calcDodgeChance(target)) * 100);
+  const hit = Math.round((1 - calcDodgeChance(target, actor)) * 100);
   const willKill = target.hp - dmg <= 0;
   const counter = !willKill && canReach(target, actor);
   bar.innerHTML = `<span>${actor.name} (${eq.name}) → ${target.name}</span><span>DMG <b>${dmg}</b></span><span>HIT <b>${hit}%</b></span>${counter ? `<span class="counter-tag">COUNTER ${calcForecastDmg(target, actor)}</span>` : '<span style="color:#8cd9a4">NO COUNTER</span>'}`;
@@ -3967,6 +4702,7 @@ async function moveUnit(u, tx, ty) {
   if (occ && occ.id !== u.id) return;
 
   const path = extractPath(moveMap, tx, ty);
+  u.stepsMoved = Math.max(0, path.length - 1);
   moveMap.clear();
   await animateMoveAlongPath(u, path);
 
@@ -3974,7 +4710,7 @@ async function moveUnit(u, tx, ty) {
   inspectId = u.id;
   const canAtkNow = getEffHeal(u) === 0 && units.some(e => alive(e) && e.team === 'enemy' && canReach(u, e));
   const canAtkAny = units.some(e => alive(e) && e.team === 'enemy' && canReachWithAnyLoadout(u, e));
-  const canHealNow = getEffHeal(u) > 0 && units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.hp < a.maxHp && chebyshev(a, u) <= 1);
+  const canHealNow = getEffHeal(u) > 0 && units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.hp < a.maxHp && chebyshev(a, u) <= getEffHealRange(u));
   const canHealAny = canHealWithAnyLoadout(u);
 
   if (canAtkNow || canHealNow || canAtkAny || canHealAny) {
@@ -3990,8 +4726,10 @@ async function moveUnit(u, tx, ty) {
 }
 
 function healUnit(actor, target) {
-  const healAmt = getEffHeal(actor);
-  if (!actor || !target || !healAmt || actor.acted || target.team !== 'player' || target.hp >= target.maxHp || chebyshev(actor, target) > 1) return;
+  let healAmt = getEffHeal(actor);
+  const healRng = getEffHealRange(actor);
+  if (!actor || !target || !healAmt || actor.acted || target.team !== 'player' || target.hp >= target.maxHp || chebyshev(actor, target) > healRng) return;
+  if (actor.skill && actor.skill.id === 'merciful' && target.hp <= target.maxHp * 0.5) healAmt += 4;
   const amt = Math.min(healAmt, target.maxHp - target.hp);
   target.hp += amt;
   actor.acted = true;
@@ -4003,6 +4741,14 @@ function healUnit(actor, target) {
   mapAnims.push({type: 'float', x: target.x, y: target.y, text: `+${amt} HP`, color: '#9cf5b9', t0: performance.now(), dur: 900});
   addLog(`<b>${actor.name}</b> restores <b>${amt} HP</b> to ${target.name}.`);
   toast(`✦ ${target.name} +${amt} HP`);
+
+  if (actor.skill && actor.skill.id === 'swift_relief' && actor.hp < actor.maxHp) {
+    const selfAmt = Math.min(4, actor.maxHp - actor.hp);
+    actor.hp += selfAmt;
+    mapAnims.push({type: 'float', x: actor.x, y: actor.y, text: `+${selfAmt} HP`, color: '#b5ffd1', t0: performance.now(), dur: 820});
+  } else if (actor.skill && actor.skill.id === 'astral_chorus') {
+    triggerAstralChorus(actor);
+  }
   afterPlayerAction();
 }
 
@@ -4124,7 +4870,7 @@ async function beginEnemyPhase() {
 
   if (!checkBattleEnd()) {
     phase = 'player';
-    units.filter(u => u.team === 'player').forEach(u => { u.acted = false; u.moved = false; decayDebuffs(u); });
+    units.filter(u => u.team === 'player').forEach(u => { u.acted = false; u.moved = false; u.stepsMoved = 0; u.bonusDef = 0; decayDebuffs(u); });
     renderBattleUI();
     await showPhaseBanner('PLAYER PHASE', 'YOUR COMMAND', false);
     gameBusy = false;
@@ -4194,7 +4940,7 @@ function handleTileTap(x, y) {
   if (u) {
     inspectId = u.id;
     if (actor && alive(actor) && !actor.acted) {
-      if (getEffHeal(actor) > 0 && u.team === 'player' && u.id !== actor.id && u.hp < u.maxHp && chebyshev(actor, u) <= 1) {
+      if (getEffHeal(actor) > 0 && u.team === 'player' && u.id !== actor.id && u.hp < u.maxHp && chebyshev(actor, u) <= getEffHealRange(actor)) {
         healUnit(actor, u);
         return;
       }
@@ -4326,6 +5072,18 @@ $('quickPickBtn').onclick = () => {
   selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel'];
   renderDeployScreen();
   toast('Balanced 5-hero vanguard selected!');
+};
+
+$('randomPickBtn').onclick = () => {
+  SFX.click();
+  const pool = HERO_DEFS.map(h => h.id);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  selectedHeroIds = pool.slice(0, 5);
+  renderDeployScreen();
+  toast('Drafted 5 random heroes from the 20-hero roster!');
 };
 
 $('deployBtn').onclick = () => {
