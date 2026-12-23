@@ -5040,26 +5040,35 @@ function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, al
   ctx.ellipse(x, groundY + 4, 36 * s * shScale, 10.5 * s * shScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Radiant Skill Activation Aura Pillar behind the glowing character!
+  // Lightweight GPU-friendly Radial Aura behind glowing skill users or Bosses (zero ctx.filter overhead!)
   if (skillGlow > 0.03) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const pulse = 0.85 + 0.15 * Math.sin(t * 16);
-    const auraR = (68 * s) * (0.8 + skillGlow * 0.35) * pulse;
+    const pulse = 0.88 + 0.12 * Math.sin(t * 14);
+    const auraR = (66 * s) * (0.82 + skillGlow * 0.3) * pulse;
     const radG = ctx.createRadialGradient(x, y - 48 * s, 4, x, y - 48 * s, auraR);
     radG.addColorStop(0, '#ffffff');
-    radG.addColorStop(0.28, glowCol);
+    radG.addColorStop(0.32, glowCol);
     radG.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = clamp(skillGlow * 0.72, 0, 0.85);
     ctx.fillStyle = radG;
     ctx.beginPath(); ctx.arc(x, y - 48 * s, auraR, 0, Math.PI * 2); ctx.fill();
-    // Vertical ascending light pillar
-    const beamG = ctx.createLinearGradient(x, groundY + 6, x, y - 130 * s);
+    const beamG = ctx.createLinearGradient(x, groundY + 6, x, y - 124 * s);
     beamG.addColorStop(0, glowCol);
     beamG.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = clamp(skillGlow * 0.34, 0, 0.45);
+    ctx.globalAlpha = clamp(skillGlow * 0.32, 0, 0.42);
     ctx.fillStyle = beamG;
-    ctx.fillRect(x - 28 * s * pulse, y - 130 * s, 56 * s * pulse, 136 * s);
+    ctx.fillRect(x - 26 * s * pulse, y - 124 * s, 52 * s * pulse, 130 * s);
+    ctx.restore();
+  } else if (u.isBoss && alive(u)) {
+    ctx.save();
+    const bR = 54 * s;
+    const bG = ctx.createRadialGradient(x, y - 46 * s, 6, x, y - 46 * s, bR);
+    bG.addColorStop(0, 'rgba(255,70,58,0.42)');
+    bG.addColorStop(0.55, 'rgba(255,44,38,0.18)');
+    bG.addColorStop(1, 'rgba(255,44,38,0)');
+    ctx.fillStyle = bG;
+    ctx.beginPath(); ctx.arc(x, y - 46 * s, bR, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -5067,13 +5076,7 @@ function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, al
   ctx.translate(x, y);
   if (facing < 0) ctx.scale(-1, 1);
   if (flash > 0) {
-    ctx.filter = 'brightness(3.0) contrast(1.4)';
-  } else if (skillGlow > 0.05) {
-    // Make the entire character visibly GLOW when their skill activates!
-    ctx.filter = `brightness(${(1 + skillGlow * 0.42).toFixed(2)}) drop-shadow(0 0 ${Math.round(12 * skillGlow)}px ${glowCol})`;
-  } else if (u.isBoss && alive(u)) {
-    // Star Ocean 2 R vibrant glowing crimson Boss threat outline!
-    ctx.filter = 'drop-shadow(0 0 7px rgba(255,58,48,0.88))';
+    ctx.filter = 'brightness(2.6)';
   }
   ctx.imageSmoothingEnabled = true;
 
@@ -6683,25 +6686,28 @@ async function triggerSkillCutIn(unit, proc, isDefense = false) {
   const isLeft = unit === ds.left;
   const rig = isLeft ? ds.leftRig : ds.rightRig;
 
-  // Make the character GLOW radiantly in their skill's color!
+  // Lightweight GPU-friendly character glow + instant floating skill callout (no heavy cut-in overlay!)
   rig.skillGlow = 1.0;
   rig.skillGlowCol = proc.col || '#ffd86b';
-  ds.speedLines = 1;
+  ds.speedLines = 0.7;
   SFX.skillProc();
 
-  const cutEl = $('skillCutIn');
-  cutEl.style.setProperty('--cutin-col', proc.col || '#ffd86b');
-  cutEl.classList.toggle('enemy', unit.team === 'enemy');
-  $('cutInKicker').textContent = isDefense ? `${unit.name.toUpperCase()} · GUARD SKILL` : `${unit.name.toUpperCase()} · SKILL ACTIVATED`;
-  $('cutInName').textContent = `✦ ${proc.skillName.toUpperCase()}!`;
-  $('cutInSub').textContent = proc.subText;
-  drawAnimePortrait($('cutInPortrait'), unit, isLeft ? 1 : -1);
-
-  cutEl.classList.add('show');
+  const rect = $('duelCanvas').getBoundingClientRect();
+  const w = rect.width || 680, h = rect.height || 360;
+  const fxX = isLeft ? w * 0.28 : w * 0.72;
+  const fxY = h * 0.42;
+  ds.floats.push({
+    x: fxX,
+    y: fxY,
+    text: `✦ ${proc.skillName.toUpperCase()}!`,
+    badge: isDefense ? 'GUARD SKILL' : 'SKILL',
+    kind: 'info',
+    col: proc.col || '#ffd86b',
+    t0: performance.now(),
+    dur: 980,
+    size: 20
+  });
   addLog(`✦ <b>${unit.name}</b> activates <b>${proc.skillName}</b>! (${proc.subText})`);
-  await pause(620);
-  cutEl.classList.remove('show');
-  await pause(110);
 }
 
 function calcProcAdjustedDmg(attacker, defender, mult, critMult, atkProc, defProc) {
