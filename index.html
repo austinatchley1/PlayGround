@@ -558,6 +558,29 @@ canvas.map.dragging{cursor:grabbing}
   font-family:var(--serif);
   font-size:16px;color:var(--parchment);
 }
+.boss-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 7px;border-radius:999px;
+  background:linear-gradient(135deg,#8f1d1d,#c9342c);
+  border:1px solid #f7cf6a;
+  color:#fff4c9;font-size:9.5px;font-weight:800;letter-spacing:0.12em;
+  text-transform:uppercase;vertical-align:middle;margin-left:5px;
+  box-shadow:0 0 10px rgba(235,84,64,0.45);
+}
+.affix-badge{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:1px 6px;border-radius:999px;
+  background:rgba(150,86,214,0.22);border:1px solid rgba(210,164,255,0.55);
+  color:#e8c7ff;font-size:9.5px;font-weight:700;letter-spacing:0.06em;
+  vertical-align:middle;margin-left:4px;
+}
+.map-mod-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:999px;
+  background:rgba(240,198,108,0.14);border:1px solid rgba(240,198,108,0.42);
+  color:var(--gold-hi);font-size:10px;font-weight:700;letter-spacing:0.05em;
+  margin-left:6px;vertical-align:middle;
+}
 .inspect-name small{display:block;font-size:11px;color:var(--parchment-dim)}
 .inspect-terrain{
   display:inline-block;margin-top:3px;
@@ -756,15 +779,16 @@ canvas.map.dragging{cursor:grabbing}
 #duelCanvas{width:100%;height:100%;display:block}
 .ring-tap-hint{
   position:absolute;
-  top:12px;left:50%;
+  top:6px;left:50%;
   transform:translateX(-50%);
-  padding:5px 14px;
+  padding:3px 11px;
   border-radius:99px;
-  background:rgba(13,18,17,0.84);
+  background:rgba(13,18,17,0.86);
   border:1px solid var(--gold);
   color:var(--gold-hi);
-  font-size:11.5px;font-weight:700;letter-spacing:0.12em;
+  font-size:10px;font-weight:700;letter-spacing:0.10em;
   text-transform:uppercase;
+  white-space:nowrap;
   display:none;
   pointer-events:none;
 }
@@ -967,7 +991,7 @@ canvas.map.dragging{cursor:grabbing}
         <span class="battle-num" id="battleNum">BATTLE 01</span>
         <span class="phase-title" id="phaseText">Player Phase</span>
       </div>
-      <div class="objective" id="objective">Defeat every enemy<br>5 bandits remain</div>
+      <div class="objective" id="objective">Defeat every foe<br>7 foes remain</div>
     </div>
 
     <div class="battle-layout">
@@ -1239,22 +1263,170 @@ const HERO_DEFS = [
 ];
 
 const ENEMY_DEFS = [
-  {id:'bandit', name:'Bandit', cls:'Bandit', icon:'⚔', weapon:'sword', hp:20, atk:7,  def:2, move:4, range:1, heal:0, fly:false, horse:false,
-   c:'#a64840', trim:'#d4a26a', hair:'#402a22', skin:'#e3b392', eye:'#8c2d25', style:'bandit', cape:'#6e2d28'},
-  {id:'brute',  name:'Brute',  cls:'Brute',  icon:'⚒', weapon:'axe',   hp:32, atk:9,  def:4, move:3, range:1, heal:0, fly:false, horse:false,
-   c:'#824b36', trim:'#c79a56', hair:'#2c211d', skin:'#d9a482', eye:'#7d3820', style:'brute',  cape:'#543225'},
-  {id:'hexer',  name:'Hexer',  cls:'Hexer',  icon:'☾', weapon:'tome',  hp:19, atk:10, def:1, move:4, range:2, heal:0, fly:false, horse:false,
-   c:'#6e496e', trim:'#d4a459', hair:'#332638', skin:'#dfc3ba', eye:'#c45656', style:'hexer',  cape:'#3d2740'}
+  {id:'bandit',   name:'Bandit',        cls:'Outlaw',        icon:'⚔', weapon:'sword',     hp:20, atk:7,  def:2, move:4, range:1, heal:0, fly:false, horse:false,
+   c:'#a64840', trim:'#d4a26a', hair:'#402a22', skin:'#e3b392', eye:'#8c2d25', style:'bandit',   cape:'#6e2d28',
+   loadout:[{id:'scimitar', name:'Jagged Scimitar', kind:'sword', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:null, tag:'Fast outlaw blade'}]},
+  {id:'brute',    name:'Brute',         cls:'Raider',        icon:'⚒', weapon:'axe',       hp:28, atk:9,  def:3, move:3, range:1, heal:0, fly:false, horse:false,
+   c:'#824b36', trim:'#c79a56', hair:'#2c211d', skin:'#d9a482', eye:'#7d3820', style:'brute',    cape:'#543225',
+   loadout:[{id:'war_cleaver', name:'Spiked Cleaver', kind:'axe', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'cleave', effect:null, tag:'Heavy cleaving axe'}]},
+  {id:'hexer',    name:'Hexer',         cls:'Cultist',       icon:'☾', weapon:'dark tome', hp:19, atk:9,  def:1, move:4, range:2, heal:0, fly:false, horse:false,
+   c:'#6e496e', trim:'#d4a459', hair:'#332638', skin:'#dfc3ba', eye:'#c45656', style:'hexer',    cape:'#3d2740',
+   loadout:[{id:'hex_bolt', name:'Blight Hex', kind:'dark tome', isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'dark', effect:'sunder', tag:'Dark curse · Sunders -2 DEF'}]},
+  {id:'lancer',   name:'Dread Lancer',  cls:'Dark Rider',    icon:'♞', weapon:'lance',     hp:24, atk:8,  def:3, move:5, range:1, heal:0, fly:false, horse:true, mount:'#382d33',
+   c:'#6b242c', trim:'#c9a25e', hair:'#2a232b', skin:'#e3c4b3', eye:'#b83935', style:'cavalier', cape:'#401820',
+   skill:{id:'vanguard', name:'Dread Charge', desc:'+2 ATK after moving 3+ tiles.'},
+   loadout:[{id:'grim_lance', name:'Grim Lance', kind:'lance', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:null, tag:'Mounted armor thrust'}]},
+  {id:'marksman', name:'Shadow Archer', cls:'Marksman',      icon:'➶', weapon:'bow',       hp:19, atk:8,  def:2, move:4, range:2, heal:0, fly:false, horse:false,
+   c:'#4a5943', trim:'#c9a86b', hair:'#2c2824', skin:'#e0bc9e', eye:'#b55e33', style:'archer',   cape:'#2f3b2b',
+   skill:{id:'hawkeye', name:'Ambush Shot', desc:'+2 ATK when attacking from RNG 2.'},
+   loadout:[{id:'venom_bow', name:'Venom Bow', kind:'bow', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:2, range:2, heal:0, fx:'arrow', effect:'poison', tag:'Ranged bow · Poisons target'}]},
+  {id:'reaver',   name:'Wyvern Reaver', cls:'Sky Raider',    icon:'❖', weapon:'axe',       hp:25, atk:9,  def:4, move:5, range:1, heal:0, fly:true,  horse:false, mount:'#3a2d36',
+   c:'#592d3d', trim:'#d4a862', hair:'#2b1e24', skin:'#dbb396', eye:'#d6453a', style:'wyvern',   cape:'#361b26',
+   skill:{id:'wyvern_scale', name:'Drake Scales', desc:'-2 DMG taken from adjacent melee strikes.'},
+   loadout:[{id:'sky_axe', name:'Talon Axe', kind:'axe', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'cleave', effect:null, tag:'Aerial diving axe'}]},
+  {id:'bastion',  name:'Iron Bastion',  cls:'Dread Guard',   icon:'⛨', weapon:'sword',     hp:30, atk:7,  def:6, move:3, range:1, heal:0, fly:false, horse:false,
+   c:'#424b57', trim:'#c9a25e', hair:'#2c3038', skin:'#d9b69a', eye:'#b55245', style:'bulwark',  cape:'#2d323b',
+   skill:{id:'aegis_bulwark', name:'Iron Ward', desc:'-3 DMG taken from ranged & magic attacks.'},
+   loadout:[{id:'tower_blade', name:'Bastion Blade', kind:'sword', isSpell:false, atkMod:0, defMod:1, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:null, tag:'Shielded vanguard blade'}]}
 ];
 
-const MAP_NAMES = [
-  'The Verdant Reach',
-  'Shattered Ford',
-  'Ashenwood Crossing',
-  'The Sunken Crown',
-  'Briar Highlands',
-  'Sunspire Basin',
-  'Ambervale Ridge'
+const ENEMY_AFFIXES = [
+  {id:'frenzied',   name:'Frenzied',   tag:'+2 ATK, -1 DEF',       atkMod:2, defMod:-1, hpMod:0, movMod:0, effect:null,    aura:'#ff6e4a'},
+  {id:'armored',    name:'Armored',    tag:'+4 HP, +2 DEF',        atkMod:0, defMod:2,  hpMod:4, movMod:0, effect:null,    aura:'#a9c6db'},
+  {id:'swift',      name:'Swift',      tag:'+1 MOV, +10% Dodge',   atkMod:0, defMod:0,  hpMod:0, movMod:1, effect:null,    aura:'#7ef2c4', dodgeBonus:0.10},
+  {id:'blazing',    name:'Blazing',    tag:'Attacks inflict Burn', atkMod:1, defMod:0,  hpMod:0, movMod:0, effect:'burn',  aura:'#ff9447'},
+  {id:'frostbound', name:'Frostbound', tag:'Attacks inflict Chill',atkMod:0, defMod:1,  hpMod:2, movMod:0, effect:'chill', aura:'#78dcff'},
+  {id:'venomous',   name:'Venomous',   tag:'Attacks inflict Poison',atkMod:1,defMod:0,  hpMod:0, movMod:0, effect:'poison',aura:'#8ef07d'},
+  {id:'vampiric',   name:'Vampiric',   tag:'Drains 50% DMG as HP', atkMod:0, defMod:0,  hpMod:3, movMod:0, effect:'drain', aura:'#ff6ea8'}
+];
+
+const BOSS_DEFS = [
+  {id:'boss_garen',   name:'Warlord Garen',   cls:'Iron Champion',   icon:'♛', weapon:'sword',     hp:38, atk:11, def:5, move:4, range:2, heal:0, fly:false, horse:false, isBoss:true,
+   c:'#8a1f24', trim:'#f5cf6e', hair:'#302522', skin:'#e0b494', eye:'#d93b32', style:'lord',      cape:'#4d1216',
+   skill:{id:'bloodrage', name:'Warlord Wrath', desc:'+3 ATK when HP drops below 60%.'},
+   loadout:[{id:'sovereign_edge', name:'Sovereign Edge', kind:'sword', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'wave', effect:'sunder', tag:'Shockwave blade (RNG 1–2 · Sunder -2 DEF)'}]},
+  {id:'boss_korvus',  name:'Bulwark Korvus',  cls:'Siege Warden',    icon:'♛', weapon:'axe',       hp:44, atk:11, def:7, move:3, range:1, heal:0, fly:false, horse:false, isBoss:true,
+   c:'#4d3d35', trim:'#e8b55d', hair:'#292320', skin:'#d4a482', eye:'#d96432', style:'bulwark',   cape:'#36201a',
+   skill:{id:'aegis_bulwark', name:'Fortress Aegis', desc:'-3 DMG taken from ranged & magic attacks.'},
+   loadout:[{id:'earthshaker', name:'Earthshaker Maul', kind:'axe', isSpell:false, atkMod:1, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'cleave', effect:'knockback', tag:'Crushing maul · Knocks foes back 1 tile'}]},
+  {id:'boss_morwen',  name:'Arch-Hexer Morwen',cls:'Frost Sovereign',icon:'♛', weapon:'ice tome',  hp:34, atk:12, def:3, move:4, range:2, heal:0, fly:false, horse:false, isBoss:true,
+   c:'#2b4a70', trim:'#a8e8ff', hair:'#d9e8f5', skin:'#ebd8d2', eye:'#5cd6ff', style:'hexer',     cape:'#1b2c47',
+   skill:{id:'tempest_mastery', name:'Permafrost', desc:'+3 ATK against foes afflicted by any status.'},
+   loadout:[{id:'glacial_crown', name:'Glacial Crown', kind:'ice tome', isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost', effect:'chill', tag:'Blizzard spell (RNG 1–2 · Chills -2 MOV)'}]},
+  {id:'boss_nyx',     name:'Valkyrie Nyx',    cls:'Abyssal Sky-Lord',icon:'♛', weapon:'lance',     hp:36, atk:11, def:4, move:5, range:1, heal:0, fly:true,  horse:false, mount:'#261d2e', isBoss:true,
+   c:'#4a2559', trim:'#f2c56d', hair:'#e2d6f0', skin:'#ebd3cc', eye:'#e05297', style:'wyvern',    cape:'#2c1438',
+   skill:{id:'sky_grace', name:'Eclipse Wings', desc:'+15% Dodge vs grounded foes; flies over hazards.'},
+   loadout:[{id:'abyssal_pike', name:'Abyssal Pike', kind:'lance', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:'drain', tag:'Siphoning lance · Drains 50% DMG as HP'}]},
+  {id:'boss_malakor', name:'Ignis Malakor',   cls:'Ashen Tyrant',    icon:'♛', weapon:'axe',       hp:42, atk:12, def:4, move:4, range:1, heal:0, fly:false, horse:false, isBoss:true,
+   c:'#8f2d1c', trim:'#ffbe54', hair:'#291a16', skin:'#cf9878', eye:'#ff7726', style:'berserker', cape:'#4d1810',
+   skill:{id:'pyromancer', name:'Cinder Fury', desc:'+2 ATK against Burning foes.'},
+   loadout:[{id:'magma_cleaver', name:'Magma Cleaver', kind:'axe', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'cleave', effect:'burn', tag:'Molten axe · Burns target for 2 turns'}]},
+  {id:'boss_zafir',   name:'Sultan Zafir',    cls:'Mirage Stormbow', icon:'♛', weapon:'bow',       hp:34, atk:11, def:3, move:4, range:3, heal:0, fly:false, horse:false, isBoss:true,
+   c:'#996324', trim:'#ffe07d', hair:'#292019', skin:'#c9956b', eye:'#f0b840', style:'nomad',     cape:'#5e3612',
+   skill:{id:'deadeye', name:'Mirage Sight', desc:'Ignores forest dodge cover; strikes up to RNG 3.'},
+   loadout:[{id:'sunstorm_bow', name:'Sunstorm Bow', kind:'bow', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'arrow', effect:'burn', tag:'Desert longbow (RNG 1–3 · Inflicts Burn)'}]},
+  {id:'boss_vael',    name:'Sovereign Vael',  cls:'Fallen Regent',   icon:'♛', weapon:'lance',     hp:40, atk:11, def:5, move:5, range:1, heal:0, fly:false, horse:true, mount:'#2b2226', isBoss:true,
+   c:'#6e1b2d', trim:'#f7d47c', hair:'#d9d2c7', skin:'#ebd3c3', eye:'#e04151', style:'cavalier',  cape:'#3d0f1a',
+   skill:{id:'vanguard', name:'Regent Charge', desc:'+2 ATK after moving 3+ tiles.'},
+   loadout:[{id:'crimson_halberd', name:'Crimson Halberd', kind:'lance', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:'pierce', tag:'Royal halberd · Pierces 50% DEF'}]}
+];
+
+const BOSS_AFFIXES = [
+  {id:'relentless', name:'Relentless',    tag:'+2 ATK',              atkMod:2, defMod:0, hpMod:0, movMod:0},
+  {id:'aegis',      name:'Aegis-Forged',  tag:'+6 HP, +1 DEF',       atkMod:0, defMod:1, hpMod:6, movMod:0},
+  {id:'stormborn',  name:'Storm-Crowned', tag:'+1 MOV, +1 ATK',      atkMod:1, defMod:0, hpMod:0, movMod:1},
+  {id:'undying',    name:'Iron-Willed',   tag:'+8 HP',               atkMod:0, defMod:0, hpMod:8, movMod:0},
+  {id:'dread',      name:'Dread-Marked',  tag:'+1 ATK, +1 DEF',      atkMod:1, defMod:1, hpMod:2, movMod:0}
+];
+
+const MAP_THEMES = [
+  {
+    id:'meadow', name:'Emerald Riverlands', subtitle:'River Crossing', layout:'river_crossing', bossId:'boss_garen',
+    enemyPool:['bandit','brute','lancer','marksman','hexer'],
+    mapBg:['#365661','#537773','#253532','#121918'], sunGlow:'rgba(248,224,166,0.14)',
+    plainCols:['#b7c98f','#aec186'], forestCol:'#688c62', waterCols:['#5ea6b3','#5399a8'], mountainCol:'#9b9a82', isLava:false,
+    sideColors:{plain:['#6c7651','#4d573d'], forest:['#4b6144','#334532'], water:['#36606b','#254752'], mountain:['#6c6c5b','#4d4f43']},
+    treeCols:{trunk:'#5c412c', tiers:[['#2f5c41','#497d56'],['#3b6d4c','#5b9464'],['#4a8056','#77b072']]},
+    mtnCols:['#63685d','#979884','#efe5c8'], flowerCols:['#f8e79c','#f2b8a2'],
+    moteType:'dust', moteCol:'255,241,196', rayCol:'255,232,168',
+    duelSky:['#5a94b8','#9ec9d4','#f4dfb1'], duelSun:'rgba(255,232,164,0.44)', duelHills:'#5e8878', duelGround:['#8cab6c','#59744d','#2b3b2d'], duelForest:'#5c8256'
+  },
+  {
+    id:'canyon', name:'Shattered Canyon', subtitle:'Twin Ravine', layout:'twin_ravine', bossId:'boss_korvus',
+    enemyPool:['brute','bastion','marksman','bandit','reaver'],
+    mapBg:['#694338','#9e6549','#3b2720','#1a1210'], sunGlow:'rgba(255,196,132,0.18)',
+    plainCols:['#cfa172','#c49668'], forestCol:'#8a7e4a', waterCols:['#4f8c96','#427a85'], mountainCol:'#a6694e', isLava:false,
+    sideColors:{plain:['#8c5e3f','#6b442c'], forest:['#635a35','#474024'], water:['#345b63','#23424a'], mountain:['#7d4834','#593022']},
+    treeCols:{trunk:'#5e3a24', tiers:[['#5c6632','#7c8743'],['#6e783a','#919c4e'],['#7f8a42','#a6b359']]},
+    mtnCols:['#754230','#b56f4d','#e8b689'], flowerCols:['#ffd98a','#e87f5a'],
+    moteType:'dust', moteCol:'255,216,158', rayCol:'255,204,132',
+    duelSky:['#804a3d','#c97c55','#f7cca0'], duelSun:'rgba(255,200,130,0.48)', duelHills:'#8a523c', duelGround:['#c49464','#855c3c','#3d261a'], duelForest:'#7d7344'
+  },
+  {
+    id:'frost', name:'Glacial Basin', subtitle:'Frozen Pass', layout:'glacial_basin', bossId:'boss_morwen',
+    enemyPool:['hexer','bastion','lancer','marksman','reaver'],
+    mapBg:['#2a4459','#4f758f','#213242','#101821'], sunGlow:'rgba(204,238,255,0.18)',
+    plainCols:['#cedee8','#c0d3df'], forestCol:'#7a9eb0', waterCols:['#63b0d4','#519ec4'], mountainCol:'#a7bcc9', isLava:false,
+    sideColors:{plain:['#7c98ad','#5c778c'], forest:['#4f6f80','#395363'], water:['#346785','#244c66'], mountain:['#6a8091','#4c6070']},
+    treeCols:{trunk:'#4c3c36', tiers:[['#2d545e','#487882'],['#3c6b75','#6899a3'],['#b8d8e6','#eef8ff']]},
+    mtnCols:['#5d758a','#96b0c4','#f5fbff'], flowerCols:['#d9f4ff','#9cd8ff'],
+    moteType:'snow', moteCol:'235,248,255', rayCol:'196,234,255',
+    duelSky:['#355a7d','#77a6c4','#dceef7'], duelSun:'rgba(218,242,255,0.45)', duelHills:'#688aa3', duelGround:['#bdd2df','#7693a8','#2c3c4a'], duelForest:'#6d94a6'
+  },
+  {
+    id:'ruins', name:'Sunken Citadel', subtitle:'Flooded Causeway', layout:'sunken_citadel', bossId:'boss_nyx',
+    enemyPool:['hexer','reaver','bastion','bandit','marksman'],
+    mapBg:['#253042','#3d4f63','#1c2530','#0d1218'], sunGlow:'rgba(168,224,208,0.14)',
+    plainCols:['#8fa399','#82968d'], forestCol:'#4f756a', waterCols:['#3b7882','#316873'], mountainCol:'#6d7a82', isLava:false,
+    sideColors:{plain:['#566963','#3d4d49'], forest:['#35524b','#243b36'], water:['#224a52','#17363d'], mountain:['#49555e','#333d45']},
+    treeCols:{trunk:'#3e393b', tiers:[['#274d4a','#3c6e69'],['#325e59','#4b857e'],['#41736b','#69a89d']]},
+    mtnCols:['#495561','#778691','#bfcfcc'], flowerCols:['#9cf5d0','#d9e8ff'],
+    moteType:'firefly', moteCol:'158,255,214', rayCol:'164,236,214',
+    duelSky:['#273852','#4b687d','#a8cfc2'], duelSun:'rgba(180,242,224,0.36)', duelHills:'#45626b', duelGround:['#7c948b','#4a615c','#212e2e'], duelForest:'#486e65'
+  },
+  {
+    id:'volcanic', name:'Obsidian Caldera', subtitle:'Magma Rift', layout:'volcanic_caldera', bossId:'boss_malakor',
+    enemyPool:['brute','reaver','hexer','bastion','lancer'],
+    mapBg:['#451f1c','#753022','#2b1412','#140a0a'], sunGlow:'rgba(255,134,74,0.20)',
+    plainCols:['#756763','#695b58'], forestCol:'#5c473e', waterCols:['#f26d29','#d94a1c'], mountainCol:'#4a3f42', isLava:true,
+    sideColors:{plain:['#4a3e3d','#332a2a'], forest:['#3d2c26','#291d1a'], water:['#a83214','#7a200c'], mountain:['#332a2e','#211b1e']},
+    treeCols:{trunk:'#362420', tiers:[['#4d2e24','#75402a'],['#693522','#994926'],['#8c3e20','#cf652b']]},
+    mtnCols:['#362c30','#5e4a47','#ff9247'], flowerCols:['#ff9447','#ffd166'],
+    moteType:'ember', moteCol:'255,148,74', rayCol:'255,156,88',
+    duelSky:['#471d1a','#8f3824','#e88c4a'], duelSun:'rgba(255,148,74,0.45)', duelHills:'#5e2d25', duelGround:['#6b5854','#453736','#211818'], duelForest:'#594139'
+  },
+  {
+    id:'desert', name:'Sunspire Oasis', subtitle:'Mirage Ring', layout:'oasis_ring', bossId:'boss_zafir',
+    enemyPool:['marksman','lancer','bandit','hexer','reaver'],
+    mapBg:['#4d6d82','#968d68','#403424','#1c1610'], sunGlow:'rgba(255,232,148,0.22)',
+    plainCols:['#e0c689','#d6bc7e'], forestCol:'#7ea365', waterCols:['#45a8b8','#3a96a6'], mountainCol:'#ba9463', isLava:false,
+    sideColors:{plain:['#a38754','#7d663e'], forest:['#567346','#3e5432'], water:['#2c6f7a','#1f535c'], mountain:['#876840','#634b2c']},
+    treeCols:{trunk:'#735032', tiers:[['#48733d','#689950'],['#568746','#7db35d'],['#679950','#98cc6e']]},
+    mtnCols:['#8c6c45','#c9a46d','#faebb9'], flowerCols:['#fff2a6','#ffad73'],
+    moteType:'dust', moteCol:'255,234,166', rayCol:'255,224,132',
+    duelSky:['#477ca6','#99bcc2','#fae0a2'], duelSun:'rgba(255,238,156,0.52)', duelHills:'#b38f5b', duelGround:['#d9bc7e','#9c7f4d','#473822'], duelForest:'#76995d'
+  },
+  {
+    id:'autumn', name:'Crimson Stronghold', subtitle:'Highland Keep', layout:'highland_terraces', bossId:'boss_vael',
+    enemyPool:['lancer','bastion','brute','marksman','hexer'],
+    mapBg:['#543742','#8a5248','#332226','#171012'], sunGlow:'rgba(255,198,142,0.16)',
+    plainCols:['#c4a876','#b89c6c'], forestCol:'#9c563b', waterCols:['#4f8094','#427082'], mountainCol:'#85746e', isLava:false,
+    sideColors:{plain:['#7d6748','#5c4b34'], forest:['#6e3b29','#4f281b'], water:['#315463','#223d4a'], mountain:['#5c4e4a','#403633']},
+    treeCols:{trunk:'#4f3528', tiers:[['#873626','#b84e30'],['#a84628','#d96934'],['#cc642b','#f29e44']]},
+    mtnCols:['#5e504c','#968178','#f0d4b4'], flowerCols:['#ffaa5c','#f5d78e'],
+    moteType:'leaf', moteCol:'245,146,74', rayCol:'255,196,132',
+    duelSky:['#5e3b4d','#ad6350','#f7cba0'], duelSun:'rgba(255,204,142,0.46)', duelHills:'#7d4c49', duelGround:['#bd9c68','#7d5f42','#33241d'], duelForest:'#91533b'
+  }
+];
+
+const MAP_MODIFIERS = [
+  {id:'blood_moon',    name:'Blood Moon',        icon:'☾', desc:'All units gain +2 ATK in combat.'},
+  {id:'sanctified',    name:'Sanctified Ground', icon:'✧', desc:'Allies restore +2 HP every Player Phase.'},
+  {id:'tailwind',      name:'Tailwind Gale',     icon:'≈', desc:'All units gain +1 MOV across the field.'},
+  {id:'arcane_leyline',name:'Arcane Leylines',   icon:'✦', desc:'All spells deal +2 bonus damage.'},
+  {id:'misty_canopy',  name:'Ambush Mist',       icon:'☁', desc:'Forest cover grants +10% extra dodge (25%).'},
+  {id:'charged_air',   name:'Charged Air',       icon:'⚡', desc:'Judgement Ring critical wedges are +5° wider.'},
+  {id:'sunlit_vanguard',name:'Sunlit Vanguard',  icon:'☀', desc:'Heroes deal +1 DMG against full-HP foes.'}
 ];
 
 const W = 11, H = 11;
@@ -1819,6 +1991,29 @@ function drawAwakeningHead(ctx, u, s) {
       break;
   }
 
+  // Royal Crimson-Gold Crown Crest for Map Bosses!
+  if (u.isBoss) {
+    const cy = u.style === 'hexer' || u.style === 'bulwark' ? -23 * s : -20.5 * s;
+    ctx.fillStyle = grad3D(ctx, -9 * s, cy - 10 * s, 9 * s, cy, '#f7cf68', 36, -34);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.45 * s;
+    ctx.beginPath();
+    ctx.moveTo(-7.5 * s, cy);
+    ctx.lineTo(-9.5 * s, cy - 8.5 * s);
+    ctx.lineTo(-4 * s, cy - 4.5 * s);
+    ctx.lineTo(0.5 * s, cy - 11 * s);
+    ctx.lineTo(5 * s, cy - 4.5 * s);
+    ctx.lineTo(10 * s, cy - 8.5 * s);
+    ctx.lineTo(8 * s, cy);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Ruby sovereign gem at center of crown
+    ctx.fillStyle = '#e83838';
+    ctx.beginPath();
+    ctx.arc(0.5 * s, cy - 3.6 * s, 1.9 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.restore();
 }
 
@@ -1947,7 +2142,7 @@ function drawAwakeningMount(ctx, u, s, stride, wingFlap, isFrontPass) {
 
 function buildPixelSprite(def, frame = 0, facing = 1) {
   const wpnKey = def.weapon || 'sword';
-  const cacheKey = `fea_map_${def.style || def.id}_${def.c}_${wpnKey}_${frame}_${facing}`;
+  const cacheKey = `fea_map_${def.style || def.id}_${def.c}_${def.trim || ''}_${def.mount || ''}_${def.isBoss ? 'boss' : 'std'}_${wpnKey}_${frame}_${facing}`;
   if (spriteCache.has(cacheKey)) return spriteCache.get(cacheKey);
 
   // 64x80 Fire Emblem Awakening Curved HD-2D Map Chibi Sprite (smooth curves, 3D cel-shading, zero boxy blocks!)
@@ -2397,6 +2592,9 @@ let combatMode = 'ring'; // 'classic' | 'ring'
 const MAX_PARTY = 7;
 let selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel', 'kaede', 'soren'];
 let battleNum = 1;
+let biomeDeck = [];
+let activeTheme = MAP_THEMES[0];
+let activeModifier = MAP_MODIFIERS[0];
 let terrain = [];
 let elevation = [];
 let tileProps = [];
@@ -2411,16 +2609,37 @@ let duelBusy = false;
 let logItems = [];
 let toastTimer = null;
 
+function rollNextBiome() {
+  if (!biomeDeck.length) {
+    biomeDeck = MAP_THEMES.slice();
+    for (let i = biomeDeck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [biomeDeck[i], biomeDeck[j]] = [biomeDeck[j], biomeDeck[i]];
+    }
+    // Avoid immediate repeat across deck reshuffle
+    if (biomeDeck.length > 1 && activeTheme && biomeDeck[biomeDeck.length - 1].id === activeTheme.id) {
+      [biomeDeck[0], biomeDeck[biomeDeck.length - 1]] = [biomeDeck[biomeDeck.length - 1], biomeDeck[0]];
+    }
+  }
+  activeTheme = biomeDeck.pop();
+  return activeTheme;
+}
+
+function rollMapModifier() {
+  activeModifier = MAP_MODIFIERS[Math.floor(Math.random() * MAP_MODIFIERS.length)];
+  return activeModifier;
+}
+
 // HD-2D Camera & Animation State
 let camTargetAngle = 0; // radians (steps of PI/2)
 let camAngle = 0;
 let dragState = null; // {id, startX, startY, moved, hoverTile, path}
 let hoverTile = null;
 let mapAnims = [];     // walking animations, healing sparkles, floating texts
-let ambientMotes = []; // drifting HD-2D sunlight dust particles
+let ambientMotes = []; // drifting HD-2D atmospheric particles
 let screenShake = 0;
 
-for (let i = 0; i < 38; i++) {
+for (let i = 0; i < 42; i++) {
   ambientMotes.push({
     x: Math.random(), y: Math.random(),
     r: 1.2 + Math.random() * 2.4,
@@ -2454,7 +2673,7 @@ function getEquipped(u) {
 function getEffAtk(u) {
   const eq = getEquipped(u);
   const weak = (u.statuses && u.statuses.weaken > 0) ? 3 : 0;
-  let bonus = 0;
+  let bonus = (activeModifier && activeModifier.id === 'blood_moon') ? 2 : 0;
   if (u.skill && u.skill.id === 'bloodrage' && u.hp <= u.maxHp * 0.6) bonus += 3;
   if (u.skill && u.skill.id === 'vanguard' && (u.stepsMoved || 0) >= 3) bonus += 2;
   if (u.team === 'player' && units.some(a => alive(a) && a.team === 'player' && a.id !== u.id && a.skill && a.skill.id === 'tactician' && chebyshev(a, u) <= 1)) {
@@ -2474,7 +2693,8 @@ function getEffDef(u) {
 function getEffMove(u) {
   const eq = getEquipped(u);
   const chill = (u.statuses && u.statuses.chill > 0) ? 2 : 0;
-  return Math.max(1, u.move + (eq.movMod || 0) - chill);
+  const modMov = (activeModifier && activeModifier.id === 'tailwind') ? 1 : 0;
+  return Math.max(1, u.move + (eq.movMod || 0) + modMov - chill);
 }
 function getEffRange(u) {
   return getEquipped(u).range || u.range || 1;
@@ -2507,6 +2727,8 @@ function calcForecastDmg(a, d) {
   if (skA === 'heavy_swing' && d.hp === d.maxHp) atk += 2;
   if (skA === 'tempest_mastery' && hasAnyStatus(d)) atk += 3;
   if (skA === 'shadowstep' && units.some(al => alive(al) && al.team === a.team && al.id !== a.id && chebyshev(al, d) <= 1)) atk += 2;
+  if (activeModifier && activeModifier.id === 'arcane_leyline' && eq.isSpell) atk += 2;
+  if (activeModifier && activeModifier.id === 'sunlit_vanguard' && a.team === 'player' && d.hp === d.maxHp) atk += 1;
 
   if (eq.effect === 'pierce') def = Math.floor(def * 0.5);
   let dmg = Math.max(1, atk - def);
@@ -2517,9 +2739,11 @@ function calcForecastDmg(a, d) {
 }
 function calcDodgeChance(d, attacker = null) {
   const ignoreForest = attacker && attacker.skill && attacker.skill.id === 'deadeye';
-  let dodge = (!ignoreForest && terrain[d.y][d.x] === 'forest') ? 0.15 : 0;
+  const forestBase = (activeModifier && activeModifier.id === 'misty_canopy') ? 0.25 : 0.15;
+  let dodge = (!ignoreForest && terrain[d.y][d.x] === 'forest') ? forestBase : 0;
   if (getEquipped(d).effect === 'evade') dodge += 0.15;
   if (d.skill && d.skill.id === 'quickdraw') dodge += 0.10;
+  if (d.dodgeBonus) dodge += d.dodgeBonus;
   if (d.skill && d.skill.id === 'sky_grace' && attacker && !attacker.fly && !attacker.horse && chebyshev(attacker, d) === 1) dodge += 0.15;
   return Math.min(0.45, dodge);
 }
@@ -2609,29 +2833,125 @@ function extractPath(rMap, tx, ty) {
 }
 
 function generateMap() {
-  for (let attempt = 0; attempt < 25; attempt++) {
+  rollNextBiome();
+  rollMapModifier();
+  const layout = activeTheme.layout || 'river_crossing';
+  const mapSeed = Math.floor(Math.random() * 9999);
+
+  for (let attempt = 0; attempt < 30; attempt++) {
     terrain = Array.from({length: H}, () => Array(W).fill('plain'));
     elevation = Array.from({length: H}, () => Array(W).fill(0));
     tileProps = Array.from({length: H}, () => Array(W).fill(null));
 
-    // Seed organic clusters of forests, rivers/ponds, and highland peaks
-    for (let y = 0; y < H; y++) {
+    const flipX = Math.random() < 0.5;
+    const fx = x => flipX ? (W - 1 - x) : x;
+    const setT = (x, y, val) => {
+      const rx = fx(x);
+      if (rx >= 0 && rx < W && y >= 0 && y < H) terrain[y][rx] = val;
+    };
+
+    // Procedural roguelike terrain sculpting per biome archetype!
+    if (layout === 'river_crossing') {
+      const riverY = 4 + Math.floor(Math.random() * 3); // 4..6
+      const fordA = 2 + Math.floor(Math.random() * 3);  // 2..4
+      const fordB = 7 + Math.floor(Math.random() * 2);  // 7..8
       for (let x = 0; x < W; x++) {
-        const edgeSafe = y <= 1 || y >= H - 2;
-        const r = Math.random();
-        if (!edgeSafe && r < 0.10) terrain[y][x] = 'water';
-        else if (!edgeSafe && r < 0.19) terrain[y][x] = 'mountain';
-        else if (r < 0.40) terrain[y][x] = 'forest';
+        const bend = Math.round(Math.sin(x * 0.62 + attempt) * 0.8);
+        const ry = clamp(riverY + bend, 3, 7);
+        if (Math.abs(x - fordA) > 0 && Math.abs(x - fordB) > 0) setT(x, ry, 'water');
+      }
+      for (let y = 2; y <= H - 3; y++) {
+        for (let x = 0; x < W; x++) {
+          if (terrain[y][x] !== 'plain') continue;
+          const r = Math.random();
+          if (r < 0.08 && (x <= 1 || x >= W - 2)) terrain[y][x] = 'mountain';
+          else if (r < 0.30) terrain[y][x] = 'forest';
+        }
+      }
+    } else if (layout === 'twin_ravine') {
+      const centerPass = 4 + Math.floor(Math.random() * 3); // 4..6
+      for (let y = 3; y <= 7; y++) {
+        for (let x = 0; x < W; x++) {
+          const isWall = (x <= 2 || x >= W - 3) && (y === 4 || y === 5 || y === 6);
+          const isMidPillar = Math.abs(x - centerPass) === 2 && (y === 4 || y === 6);
+          if (isWall || isMidPillar) setT(x, y, 'mountain');
+          else if (Math.random() < 0.16) setT(x, y, 'forest');
+        }
+      }
+      setT(centerPass, 5, Math.random() < 0.5 ? 'forest' : 'plain');
+    } else if (layout === 'glacial_basin') {
+      const cx = 4 + Math.floor(Math.random() * 3), cy = 5;
+      for (let y = 2; y <= H - 3; y++) {
+        for (let x = 0; x < W; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          if (d < 2.05) terrain[y][x] = 'water';
+          else if (d > 4.2 && Math.random() < 0.36) terrain[y][x] = 'mountain';
+          else if (Math.random() < 0.24) terrain[y][x] = 'forest';
+        }
+      }
+    } else if (layout === 'sunken_citadel') {
+      const causeway = 4 + Math.floor(Math.random() * 3);
+      for (let y = 3; y <= 7; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const onMoat = (y === 4 || y === 6) && Math.abs(x - causeway) > 1 && x !== 1 && x !== W - 2;
+          if (onMoat) setT(x, y, 'water');
+          else if ((x === 2 || x === W - 3) && y === 5) setT(x, y, 'mountain');
+          else if (Math.random() < 0.22) setT(x, y, 'forest');
+        }
+      }
+    } else if (layout === 'volcanic_caldera') {
+      // Diagonal glowing magma fissure with 2 basalt land bridges + obsidian spires!
+      const bridgeA = 2 + Math.floor(Math.random() * 2);
+      const bridgeB = 7 + Math.floor(Math.random() * 2);
+      for (let x = 0; x < W; x++) {
+        const ly = clamp(3 + Math.floor(x * 0.45), 3, 7);
+        if (x !== bridgeA && x !== bridgeB) setT(x, ly, 'water');
+        if (x !== bridgeA && x !== bridgeB && Math.random() < 0.35 && ly + 1 <= 7) setT(x, ly + 1, 'water');
+      }
+      for (let y = 2; y <= H - 3; y++) {
+        for (let x = 0; x < W; x++) {
+          if (terrain[y][x] !== 'plain') continue;
+          const r = Math.random();
+          if (r < 0.13) terrain[y][x] = 'mountain';
+          else if (r < 0.26) terrain[y][x] = 'forest';
+        }
+      }
+    } else if (layout === 'oasis_ring') {
+      const ox = 5 + (Math.random() < 0.5 ? -1 : 1) * Math.floor(Math.random() * 2);
+      const oy = 5;
+      for (let y = 2; y <= H - 3; y++) {
+        for (let x = 0; x < W; x++) {
+          const d = Math.hypot(x - ox, y - oy);
+          if (d <= 1.5) terrain[y][x] = 'water';
+          else if (d <= 2.65 && Math.random() < 0.58) terrain[y][x] = 'forest';
+          else if ((x === 0 || x === W - 1 || y === 3) && Math.random() < 0.26) terrain[y][x] = 'mountain';
+        }
+      }
+    } else {
+      // highland_terraces: fortified autumn mountain ramparts with twin flanking groves
+      const gateX = 4 + Math.floor(Math.random() * 3);
+      for (let x = 1; x < W - 1; x++) {
+        if (Math.abs(x - gateX) > 1 && x !== 1 && x !== W - 2) setT(x, 4, 'mountain');
+      }
+      for (let y = 2; y <= H - 3; y++) {
+        for (let x = 0; x < W; x++) {
+          if (terrain[y][x] !== 'plain') continue;
+          const r = Math.random();
+          if (r < 0.07 && y >= 5) terrain[y][x] = 'water';
+          else if (r < 0.31) terrain[y][x] = 'forest';
+        }
       }
     }
-    // Keep spawn corridors friendly
+
+    // Keep player spawn lanes & northern Boss dais clean and walkable
     for (let x = 2; x <= 8; x++) {
       if (terrain[H - 2][x] === 'water' || terrain[H - 2][x] === 'mountain') terrain[H - 2][x] = 'plain';
       if (terrain[H - 1][x] === 'water' || terrain[H - 1][x] === 'mountain') terrain[H - 1][x] = 'plain';
       if (terrain[1][x] === 'water' || terrain[1][x] === 'mountain') terrain[1][x] = 'plain';
     }
+    terrain[1][5] = 'plain'; // Boss throne tile
 
-    // Flood-fill connectivity check from bottom center to top center
+    // Flood-fill connectivity check from bottom center to Boss throne
     const seen = new Set();
     const q = [[5, H - 2]];
     seen.add(key(5, H - 2));
@@ -2649,21 +2969,24 @@ function generateMap() {
         }
       }
     }
-    if (seen.has(key(5, 1)) && seen.size > 68) {
-      // Assign rich HD-2D elevations & decorative props
+    if (seen.has(key(5, 1)) && seen.size > 58) {
+      // Assign rich HD-2D elevations (including elevated northern Boss Dais!) & props
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const t = terrain[y][x];
-          const jitter = ((x * 37 + y * 17) % 10) * 0.008;
+          const jitter = ((x * 37 + y * 17 + mapSeed) % 10) * 0.008;
+          const bossDais = (y <= 1 && Math.abs(x - 5) <= 1 && t !== 'water' && t !== 'mountain') ? 0.14 : 0;
+          const highlandSlope = (layout === 'highland_terraces' && y <= 3 && t !== 'water') ? 0.10 : 0;
           if (t === 'water') elevation[y][x] = -0.22;
           else if (t === 'mountain') elevation[y][x] = 0.44 + jitter * 2.2;
-          else if (t === 'forest') elevation[y][x] = 0.14 + jitter;
-          else elevation[y][x] = 0.02 + jitter;
+          else if (t === 'forest') elevation[y][x] = 0.14 + jitter + highlandSlope;
+          else elevation[y][x] = 0.02 + jitter + bossDais + highlandSlope;
 
           tileProps[y][x] = {
-            seed: ((x * 73 + y * 31 + battleNum * 13) % 997) / 997,
-            flowers: t === 'plain' && ((x * 13 + y * 29) % 5 === 0),
-            trees: t === 'forest' ? 2 + ((x + y) % 2) : 0
+            seed: ((x * 73 + y * 31 + battleNum * 13 + mapSeed) % 997) / 997,
+            flowers: t === 'plain' && ((x * 13 + y * 29 + mapSeed) % 5 === 0),
+            trees: t === 'forest' ? 2 + ((x + y) % 2) : 0,
+            isBossThrone: (x === 5 && y === 1)
           };
         }
       }
@@ -2803,7 +3126,9 @@ function tracePoly(ctx, pts) {
   ctx.closePath();
 }
 
-function drawHD2DTree(ctx, sx, sy, s, sway, seed) {
+function drawHD2DTree(ctx, sx, sy, s, sway, seed, themeOverride = null) {
+  const th = themeOverride || activeTheme || MAP_THEMES[0];
+  const tc = th.treeCols || MAP_THEMES[0].treeCols;
   // Ground shadow
   ctx.fillStyle = 'rgba(18,30,22,0.32)';
   ctx.beginPath();
@@ -2811,14 +3136,14 @@ function drawHD2DTree(ctx, sx, sy, s, sway, seed) {
   ctx.fill();
 
   // Trunk
-  ctx.fillStyle = '#5c412c';
+  ctx.fillStyle = tc.trunk;
   ctx.fillRect(sx - s * 0.06, sy - s * 0.2, s * 0.12, s * 0.24);
 
-  // Layered sunlit pine tiers
+  // Layered sunlit pine / biome canopy tiers
   const tiers = [
-    {y: -0.18, w: 0.36, h: 0.34, col: '#2f5c41', lit: '#497d56'},
-    {y: -0.40, w: 0.29, h: 0.32, col: '#3b6d4c', lit: '#5b9464'},
-    {y: -0.60, w: 0.21, h: 0.28, col: '#4a8056', lit: '#77b072'}
+    {y: -0.18, w: 0.36, h: 0.34, col: tc.tiers[0][0], lit: tc.tiers[0][1]},
+    {y: -0.40, w: 0.29, h: 0.32, col: tc.tiers[1][0], lit: tc.tiers[1][1]},
+    {y: -0.60, w: 0.21, h: 0.28, col: tc.tiers[2][0], lit: tc.tiers[2][1]}
   ];
   tiers.forEach((t, idx) => {
     const sw = sway * (idx + 1) * 0.7;
@@ -2842,10 +3167,12 @@ function drawHD2DTree(ctx, sx, sy, s, sway, seed) {
   });
 }
 
-function drawHD2DMountain(ctx, sx, sy, s, seed) {
+function drawHD2DMountain(ctx, sx, sy, s, seed, themeOverride = null) {
+  const th = themeOverride || activeTheme || MAP_THEMES[0];
+  const mc = th.mtnCols || MAP_THEMES[0].mtnCols;
   const h = s * (0.72 + seed * 0.22);
   // Shadowed left slope
-  ctx.fillStyle = '#63685d';
+  ctx.fillStyle = mc[0];
   ctx.beginPath();
   ctx.moveTo(sx, sy - h);
   ctx.lineTo(sx - s * 0.44, sy + s * 0.05);
@@ -2854,7 +3181,7 @@ function drawHD2DMountain(ctx, sx, sy, s, seed) {
   ctx.fill();
 
   // Warm sunlit right slope
-  ctx.fillStyle = '#979884';
+  ctx.fillStyle = mc[1];
   ctx.beginPath();
   ctx.moveTo(sx, sy - h);
   ctx.lineTo(sx + s * 0.06, sy + s * 0.08);
@@ -2862,8 +3189,8 @@ function drawHD2DMountain(ctx, sx, sy, s, seed) {
   ctx.closePath();
   ctx.fill();
 
-  // Snow / sunlit ridge cap
-  ctx.fillStyle = '#efe5c8';
+  // Snow / sunlit / volcanic ridge cap
+  ctx.fillStyle = mc[2];
   ctx.beginPath();
   ctx.moveTo(sx, sy - h);
   ctx.lineTo(sx - s * 0.14, sy - h * 0.6);
@@ -2877,6 +3204,7 @@ function drawBattleMap(now) {
   if (!$('battleScreen').classList.contains('active')) return;
   const {w, h} = mapGeom;
   if (!w || !h) return;
+  const th = activeTheme || MAP_THEMES[0];
 
   // Smooth camera rotation interpolation
   camAngle += (camTargetAngle - camAngle) * 0.16;
@@ -2891,17 +3219,17 @@ function drawBattleMap(now) {
     screenShake *= 0.85;
   }
 
-  // Warm HD-2D atmospheric horizon sky & tabletop backdrop
+  // Dynamic biome HD-2D atmospheric horizon sky & tabletop backdrop
   const bg = mctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#365661');
-  bg.addColorStop(0.28, '#537773');
-  bg.addColorStop(0.65, '#253532');
-  bg.addColorStop(1, '#121918');
+  bg.addColorStop(0, th.mapBg[0]);
+  bg.addColorStop(0.28, th.mapBg[1]);
+  bg.addColorStop(0.65, th.mapBg[2]);
+  bg.addColorStop(1, th.mapBg[3]);
   mctx.fillStyle = bg;
   mctx.fillRect(0, 0, w, h);
 
-  // Soft distant sunlit mountain silhouette behind diorama
-  mctx.fillStyle = 'rgba(248,224,166,0.12)';
+  // Soft distant atmospheric sun/moon glow behind diorama
+  mctx.fillStyle = th.sunGlow;
   mctx.beginPath();
   mctx.arc(w * 0.82, h * 0.08, w * 0.28, 0, Math.PI * 2);
   mctx.fill();
@@ -2930,14 +3258,8 @@ function drawBattleMap(now) {
     const baseElev = -0.34;
     const botPts = octagonPoints(x, y, baseElev, 0.475);
 
-    // Extruded cliff / block sides (draw lower-screen faces)
-    const sideColors = {
-      plain:    ['#6c7651', '#4d573d'],
-      forest:   ['#4b6144', '#334532'],
-      water:    ['#36606b', '#254752'],
-      mountain: ['#6c6c5b', '#4d4f43']
-    };
-    const [sColA, sColB] = sideColors[t];
+    // Extruded cliff / block sides (themed per biome)
+    const [sColA, sColB] = th.sideColors[t];
     for (let i = 0; i < 8; i++) {
       const ni = (i + 1) % 8;
       const midY = (topPts[i].sy + topPts[ni].sy) * 0.5;
@@ -2953,40 +3275,51 @@ function drawBattleMap(now) {
       }
     }
 
-    // Top octagon surface with sunlit shading
+    // Top octagon surface with biome shading
     tracePoly(mctx, topPts);
     if (t === 'water') {
-      const shimmer = Math.sin(tSec * 2.4 + x * 0.8 + y * 0.6) * 0.5 + 0.5;
-      mctx.fillStyle = shimmer > 0.5 ? '#5ea6b3' : '#5399a8';
+      const shimmer = Math.sin(tSec * (th.isLava ? 3.4 : 2.4) + x * 0.8 + y * 0.6) * 0.5 + 0.5;
+      mctx.fillStyle = shimmer > 0.5 ? th.waterCols[0] : th.waterCols[1];
     } else if (t === 'forest') {
-      mctx.fillStyle = '#688c62';
+      mctx.fillStyle = th.forestCol;
     } else if (t === 'mountain') {
-      mctx.fillStyle = '#9b9a82';
+      mctx.fillStyle = th.mountainCol;
     } else {
-      mctx.fillStyle = ((x + y) % 2 === 0) ? '#b7c98f' : '#aec186';
+      mctx.fillStyle = ((x + y) % 2 === 0) ? th.plainCols[0] : th.plainCols[1];
     }
     mctx.fill();
 
-    // Subtle sunlit bevel border
-    mctx.strokeStyle = t === 'water' ? 'rgba(216,247,245,0.34)' : 'rgba(255,248,220,0.22)';
+    // Subtle sunlit / molten bevel border
+    mctx.strokeStyle = t === 'water'
+      ? (th.isLava ? 'rgba(255,212,112,0.52)' : 'rgba(216,247,245,0.34)')
+      : 'rgba(255,248,220,0.22)';
     mctx.lineWidth = 1;
     mctx.stroke();
 
-    // Animated water ripples or tiny meadow wildflowers
+    // Boss Throne carved dais sigil
     const prop = tileProps[y][x];
     const s = mapGeom.scale * tile.p.persp;
+    if (prop && prop.isBossThrone) {
+      const daisPts = octagonPoints(x, y, elev + 0.008, 0.36);
+      tracePoly(mctx, daisPts);
+      mctx.strokeStyle = 'rgba(247,204,104,0.65)';
+      mctx.lineWidth = 1.6;
+      mctx.stroke();
+    }
+
+    // Animated water/lava ripples or biome wildflowers / ember flecks
     if (t === 'water') {
       const wave = Math.sin(tSec * 3 + x + y) * s * 0.08;
-      mctx.strokeStyle = 'rgba(232,253,255,0.52)';
-      mctx.lineWidth = 1.2;
+      mctx.strokeStyle = th.isLava ? 'rgba(255,236,138,0.78)' : 'rgba(232,253,255,0.52)';
+      mctx.lineWidth = th.isLava ? 1.6 : 1.2;
       mctx.beginPath();
       mctx.moveTo(tile.p.sx - s * 0.2 + wave, tile.p.sy - s * 0.04);
       mctx.quadraticCurveTo(tile.p.sx + wave, tile.p.sy - s * 0.1, tile.p.sx + s * 0.2 + wave, tile.p.sy - s * 0.04);
       mctx.stroke();
     } else if (prop && prop.flowers) {
-      mctx.fillStyle = '#f8e79c';
+      mctx.fillStyle = th.flowerCols[0];
       mctx.fillRect(tile.p.sx - s * 0.14, tile.p.sy + s * 0.02, 2.2, 2.2);
-      mctx.fillStyle = '#f2b8a2';
+      mctx.fillStyle = th.flowerCols[1];
       mctx.fillRect(tile.p.sx + s * 0.12, tile.p.sy - s * 0.06, 2.2, 2.2);
     }
 
@@ -3126,6 +3459,29 @@ function drawBattleMap(now) {
       mctx.ellipse(e.p.sx, e.p.sy + s * 0.04, s * (u.fly ? 0.24 : 0.3), s * 0.14, 0, 0, Math.PI * 2);
       mctx.fill();
 
+      // Boss pulsing royal crimson-gold aura ring OR elite affix aura ring
+      if (u.isBoss) {
+        const bp = 0.65 + 0.35 * Math.sin(tSec * 4.5);
+        mctx.save();
+        mctx.strokeStyle = `rgba(255,212,102,${0.55 + bp * 0.4})`;
+        mctx.lineWidth = 2.6;
+        mctx.beginPath();
+        mctx.ellipse(e.p.sx, e.p.sy + s * 0.03, s * (0.42 + bp * 0.04), s * (0.23 + bp * 0.02), 0, 0, Math.PI * 2);
+        mctx.stroke();
+        mctx.fillStyle = `rgba(224,52,48,${0.18 + bp * 0.14})`;
+        mctx.fill();
+        mctx.restore();
+      } else if (u.affix && u.affix.aura) {
+        mctx.save();
+        mctx.strokeStyle = u.affix.aura;
+        mctx.globalAlpha = 0.55 + 0.25 * Math.sin(tSec * 3.8 + u.num);
+        mctx.lineWidth = 1.6;
+        mctx.beginPath();
+        mctx.ellipse(e.p.sx, e.p.sy + s * 0.03, s * 0.34, s * 0.18, 0, 0, Math.PI * 2);
+        mctx.stroke();
+        mctx.restore();
+      }
+
       // Selection glowing halo ring on tile
       if (u.id === selectedId) {
         mctx.strokeStyle = '#ffe38d';
@@ -3135,10 +3491,10 @@ function drawBattleMap(now) {
         mctx.stroke();
       }
 
-      // Crisp Fire Emblem Awakening Curved HD-2D Map Billboard Sprite!
+      // Crisp Fire Emblem Awakening Curved HD-2D Map Billboard Sprite! (Bosses stand 18% larger!)
       const facing = u.team === 'enemy' ? -1 : 1;
       const sp = buildPixelSprite(u, animFrame, facing);
-      const sw = s * 1.18, sh = sw * (80 / 64);
+      const sw = s * (u.isBoss ? 1.38 : 1.18), sh = sw * (80 / 64);
 
       mctx.save();
       mctx.imageSmoothingEnabled = true;
@@ -3146,16 +3502,18 @@ function drawBattleMap(now) {
       mctx.drawImage(sp, Math.round(e.p.sx - sw / 2), Math.round(e.p.sy - sh * 0.88 - flyHover), Math.round(sw), Math.round(sh));
       mctx.restore();
 
-      // Unit Number Badge (player 1..5) + Class Icon + HP Bar
-      const barW = s * 0.72, barH = Math.max(3.5, s * 0.09);
+      // Unit Number Badge / Boss Crown Medallion + Class Icon + HP Bar
+      const barW = s * (u.isBoss ? 0.92 : 0.72), barH = Math.max(u.isBoss ? 4.8 : 3.5, s * (u.isBoss ? 0.115 : 0.09));
       const bx = e.p.sx - barW / 2, by = e.p.sy + s * 0.1;
-      mctx.fillStyle = 'rgba(14,18,17,0.86)';
-      mctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+      mctx.fillStyle = u.isBoss ? '#f5cf6e' : 'rgba(14,18,17,0.86)';
+      mctx.fillRect(bx - 1.5, by - 1.5, barW + 3, barH + 3);
+      mctx.fillStyle = 'rgba(14,18,17,0.9)';
+      mctx.fillRect(bx - 0.5, by - 0.5, barW + 1, barH + 1);
       const pct = clamp(u.hp / u.maxHp, 0, 1);
-      mctx.fillStyle = pct < 0.35 ? '#e06958' : (u.team === 'enemy' ? '#d96359' : '#7dd689');
+      mctx.fillStyle = u.isBoss ? (pct < 0.35 ? '#ff594a' : '#d92b3a') : (pct < 0.35 ? '#e06958' : (u.team === 'enemy' ? '#d96359' : '#7dd689'));
       mctx.fillRect(bx, by, barW * pct, barH);
 
-      // Small unit number / class pip
+      // Small unit number / Boss crown pip
       if (u.team === 'player') {
         mctx.fillStyle = u.acted ? '#4f5956' : '#2a5680';
         mctx.strokeStyle = '#f5dc93';
@@ -3169,12 +3527,28 @@ function drawBattleMap(now) {
         mctx.textAlign = 'center';
         mctx.textBaseline = 'middle';
         mctx.fillText(String(u.num), e.p.sx - s * 0.34, e.p.sy - sh * 0.64 - flyHover);
+      } else if (u.isBoss) {
+        const br = Math.max(8, s * 0.20);
+        mctx.fillStyle = '#9e1c24';
+        mctx.strokeStyle = '#ffe082';
+        mctx.lineWidth = 1.6;
+        mctx.beginPath();
+        mctx.arc(e.p.sx - s * 0.42, e.p.sy - sh * 0.72 - flyHover, br, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.stroke();
+        mctx.fillStyle = '#fff3b8';
+        mctx.font = `800 ${Math.max(9, Math.round(s * 0.23))}px system-ui`;
+        mctx.textAlign = 'center';
+        mctx.textBaseline = 'middle';
+        mctx.fillText('♛', e.p.sx - s * 0.42, e.p.sy - sh * 0.71 - flyHover);
       }
-      // Subtle class icon beside HP bar
-      mctx.fillStyle = u.team === 'enemy' ? '#f7b4ab' : '#f7e5b2';
-      mctx.font = `700 ${Math.max(8, Math.round(s * 0.19))}px system-ui`;
-      mctx.textAlign = 'center';
-      mctx.fillText(u.icon, e.p.sx + s * 0.36, e.p.sy - sh * 0.64 - flyHover);
+      // Subtle class icon beside unit
+      if (!u.isBoss) {
+        mctx.fillStyle = u.affix ? u.affix.aura : (u.team === 'enemy' ? '#f7b4ab' : '#f7e5b2');
+        mctx.font = `700 ${Math.max(8, Math.round(s * 0.19))}px system-ui`;
+        mctx.textAlign = 'center';
+        mctx.fillText(u.icon, e.p.sx + s * 0.36, e.p.sy - sh * 0.64 - flyHover);
+      }
 
       // Active Status Effect Pips (Burn / Chill / Poison / Sunder / Weaken)
       if (u.statuses) {
@@ -3229,12 +3603,12 @@ function drawBattleMap(now) {
     }
   }
 
-  // HD-2D Volumetric God Rays & Floating Sunlit Dust Motes
+  // HD-2D Volumetric God Rays & Biome Atmospheric Weather Particles (Snow / Embers / Fireflies / Autumn Leaves / Dust)
   mctx.save();
   const rayGrad = mctx.createLinearGradient(w * 0.85, 0, w * 0.18, h * 0.88);
-  rayGrad.addColorStop(0, 'rgba(255,232,168,0.16)');
-  rayGrad.addColorStop(0.5, 'rgba(255,232,168,0.05)');
-  rayGrad.addColorStop(1, 'rgba(255,232,168,0)');
+  rayGrad.addColorStop(0, `rgba(${th.rayCol},0.16)`);
+  rayGrad.addColorStop(0.5, `rgba(${th.rayCol},0.05)`);
+  rayGrad.addColorStop(1, `rgba(${th.rayCol},0)`);
   mctx.fillStyle = rayGrad;
   mctx.beginPath();
   mctx.moveTo(w * 0.55, 0); mctx.lineTo(w * 0.98, 0);
@@ -3242,13 +3616,32 @@ function drawBattleMap(now) {
   mctx.closePath();
   mctx.fill();
 
+  const mt = th.moteType || 'dust';
   for (const m of ambientMotes) {
-    m.x = (m.x + m.vx * 0.016) % 1;
-    m.y = (m.y + m.vy * 0.016 + 1) % 1;
-    const tw = 0.55 + 0.45 * Math.sin(tSec * 2.2 + m.phase);
-    mctx.fillStyle = `rgba(255,241,196,${m.a * tw * 0.55})`;
+    if (mt === 'snow') {
+      m.x = (m.x + (m.vx * 0.4 + Math.sin(tSec + m.phase) * 0.008) * 0.016 + 1) % 1;
+      m.y = (m.y + Math.abs(m.vy) * 2.1 * 0.016) % 1;
+    } else if (mt === 'ember') {
+      m.x = (m.x + Math.sin(tSec * 2.4 + m.phase) * 0.014 * 0.016 + 1) % 1;
+      m.y = (m.y - Math.abs(m.vy) * 2.6 * 0.016 + 1) % 1;
+    } else if (mt === 'firefly') {
+      m.x = (m.x + Math.cos(tSec * 1.1 + m.phase) * 0.012 * 0.016 + 1) % 1;
+      m.y = (m.y + Math.sin(tSec * 1.4 + m.phase) * 0.012 * 0.016 + 1) % 1;
+    } else if (mt === 'leaf') {
+      m.x = (m.x + (m.vx * 1.4 + Math.sin(tSec * 2 + m.phase) * 0.01) * 0.016 + 1) % 1;
+      m.y = (m.y + Math.abs(m.vy) * 1.8 * 0.016) % 1;
+    } else {
+      m.x = (m.x + m.vx * 0.016) % 1;
+      m.y = (m.y + m.vy * 0.016 + 1) % 1;
+    }
+    const tw = mt === 'firefly' ? (0.35 + 0.65 * Math.sin(tSec * 3.8 + m.phase)) : (0.55 + 0.45 * Math.sin(tSec * 2.2 + m.phase));
+    mctx.fillStyle = `rgba(${th.moteCol},${m.a * tw * (mt === 'snow' || mt === 'ember' ? 0.78 : 0.58)})`;
     mctx.beginPath();
-    mctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+    if (mt === 'leaf') {
+      mctx.ellipse(m.x * w, m.y * h, m.r * 1.6, m.r * 0.75, tSec * 2 + m.phase, 0, Math.PI * 2);
+    } else {
+      mctx.arc(m.x * w, m.y * h, mt === 'snow' ? m.r * 1.15 : m.r, 0, Math.PI * 2);
+    }
     mctx.fill();
   }
 
@@ -3374,8 +3767,10 @@ function openDuelHUD(attacker, defender) {
 
   $('nameA').textContent = left.name;
   $('subA').textContent = `${left.cls} · ${leftEq.name}`;
-  $('nameB').textContent = right.name;
-  $('subB').textContent = `${right.cls} · ${rightEq.name}`;
+  $('nameB').textContent = right.isBoss ? `♛ ${right.name}` : right.name;
+  $('subB').textContent = right.isBoss
+    ? `BOSS · ${right.cls} · ${rightEq.name}`
+    : `${right.affix ? `${right.affix.name} ` : ''}${right.cls} · ${rightEq.name}`;
 
   drawAnimePortrait($('duelPortA'), left, 1);
   drawAnimePortrait($('duelPortB'), right, -1);
@@ -4425,24 +4820,25 @@ function drawDuelFrame(now) {
     ds.shake *= 0.84;
   }
 
-  // Sunny painted HD-2D sky backdrop
+  // Dynamic biome HD-2D sky backdrop
+  const th = activeTheme || MAP_THEMES[0];
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
-  sky.addColorStop(0, '#5a94b8');
-  sky.addColorStop(0.55, '#9ec9d4');
-  sky.addColorStop(1, '#f4dfb1');
+  sky.addColorStop(0, th.duelSky[0]);
+  sky.addColorStop(0.55, th.duelSky[1]);
+  sky.addColorStop(1, th.duelSky[2]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Sun disk + warm volumetric rays
+  // Sun / celestial disk + warm volumetric rays
   const sun = ctx.createRadialGradient(w * 0.52, h * 0.26, 6, w * 0.52, h * 0.26, w * 0.32);
-  sun.addColorStop(0, 'rgba(255,252,232,0.92)');
-  sun.addColorStop(0.38, 'rgba(255,232,164,0.42)');
+  sun.addColorStop(0, 'rgba(255,252,232,0.88)');
+  sun.addColorStop(0.38, th.duelSun);
   sun.addColorStop(1, 'rgba(255,232,164,0)');
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, w, h);
 
-  // Soft drifting clouds
-  ctx.fillStyle = 'rgba(255,252,240,0.42)';
+  // Soft drifting clouds / volcanic ash wisps
+  ctx.fillStyle = th.isLava ? 'rgba(255,196,154,0.22)' : 'rgba(255,252,240,0.40)';
   for (let i = 0; i < 3; i++) {
     const cx = ((w * (0.2 + i * 0.34) + t * (9 + i * 3)) % (w + 140)) - 70;
     const cy = h * (0.16 + (i % 2) * 0.1);
@@ -4452,8 +4848,8 @@ function drawDuelFrame(now) {
     ctx.fill();
   }
 
-  // Painted distant hills
-  ctx.fillStyle = '#5e8878';
+  // Painted distant biome hills
+  ctx.fillStyle = th.duelHills;
   ctx.beginPath();
   ctx.moveTo(0, h * 0.64);
   ctx.quadraticCurveTo(w * 0.24, h * 0.42, w * 0.5, h * 0.58);
@@ -4462,18 +4858,18 @@ function drawDuelFrame(now) {
   ctx.closePath();
   ctx.fill();
 
-  // Pine trees if defender or attacker is in forest
+  // Biome-themed trees if defender or attacker is in forest
   if (ds.inForest) {
     for (let i = 0; i < 7; i++) {
       drawHD2DTree(ctx, w * (0.08 + i * 0.14), h * 0.66, 46 + (i % 2) * 14, Math.sin(t * 2 + i) * 2, i * 0.13);
     }
   }
 
-  // 2.5D Arena Ground Plane
+  // 2.5D Arena Ground Plane (themed per biome)
   const gGrad = ctx.createLinearGradient(0, h * 0.63, 0, h);
-  gGrad.addColorStop(0, ds.inForest ? '#5c8256' : '#8cab6c');
-  gGrad.addColorStop(0.5, '#59744d');
-  gGrad.addColorStop(1, '#2b3b2d');
+  gGrad.addColorStop(0, ds.inForest ? th.duelForest : th.duelGround[0]);
+  gGrad.addColorStop(0.5, th.duelGround[1]);
+  gGrad.addColorStop(1, th.duelGround[2]);
   ctx.fillStyle = gGrad;
   ctx.fillRect(0, h * 0.64, w, h * 0.36);
 
@@ -4503,6 +4899,26 @@ function drawDuelFrame(now) {
   const lFly = ds.left.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
   const rFly = ds.right.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
   const rigScale = clamp(Math.min(w / 560, h / 315), 0.74, 1.32);
+  const rightScale = ds.right.isBoss ? rigScale * 1.15 : rigScale;
+
+  // Boss Royal Crimson-Gold Duel Floor Aura!
+  if (ds.right.isBoss && alive(ds.right)) {
+    const bp = 0.6 + 0.4 * Math.sin(t * 4.2);
+    ctx.save();
+    ctx.translate(rx, groundY + 2);
+    ctx.scale(1, 0.34);
+    ctx.rotate(-t * 1.4);
+    ctx.strokeStyle = `rgba(255,212,102,${0.55 + bp * 0.35})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 58 * rigScale, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = `rgba(218,46,42,${0.18 + bp * 0.14})`;
+    ctx.fill();
+    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = 'rgba(255,112,92,0.85)';
+    ctx.beginPath(); ctx.arc(0, 0, 44 * rigScale, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
 
   // Decay guard flash highlights smoothly
   if (ds.leftRig.guardFlash > 0) ds.leftRig.guardFlash = Math.max(0, ds.leftRig.guardFlash - 0.06);
@@ -4556,17 +4972,17 @@ function drawDuelFrame(now) {
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Star Ocean Pixel Afterimage Trails!
+  // Afterimage Trails!
   for (let i = ds.trails.length - 1; i >= 0; i--) {
     const tr = ds.trails[i];
     tr.life -= 0.095;
     if (tr.life <= 0) { ds.trails.splice(i, 1); continue; }
-    drawArticulatedFighter(ctx, tr.u, tr.x, groundY, tr.offY, tr.facing, tr.rig, 0, tr.life * 0.28, t, rigScale);
+    drawArticulatedFighter(ctx, tr.u, tr.x, groundY, tr.offY, tr.facing, tr.rig, 0, tr.life * 0.28, t, tr.u.isBoss ? rightScale : rigScale);
   }
 
-  // Draw Both Star Ocean 2 R Modular Pixel-Art Articulated Fighters!
+  // Draw Both Fire Emblem Awakening Sculpted 2.5D Fighters! (Bosses stand 15% larger!)
   drawArticulatedFighter(ctx, ds.left, lx, groundY, ds.leftOffsetY + lFly, 1, ds.leftRig, ds.leftFlash, ds.leftAlpha, t, rigScale);
-  drawArticulatedFighter(ctx, ds.right, rx, groundY, ds.rightOffsetY + rFly, -1, ds.rightRig, ds.rightFlash, ds.rightAlpha, t, rigScale);
+  drawArticulatedFighter(ctx, ds.right, rx, groundY, ds.rightOffsetY + rFly, -1, ds.rightRig, ds.rightFlash, ds.rightAlpha, t, rightScale);
 
   // Bespoke Weapon Sweeps & Elemental Spell Projectiles (scaled by Spell Tier 1..5!)
   if (ds.fx) {
@@ -4905,7 +5321,8 @@ function buildRingSweepParams(sweep, attacker) {
 
   const accel = 16 + (sweep - 1) * 4;
   const hitBonus = (eq.effect === 'wide_ring' ? 10 : 0) + (sk === 'lunar_tempo' ? 10 : 0);
-  const critBonus = (eq.effect === 'crit_edge' ? 8 : 0) + (sk === 'quickdraw' ? 4 : 0) + (sk === 'deadeye' ? 6 : 0);
+  const critBonus = (eq.effect === 'crit_edge' ? 8 : 0) + (sk === 'quickdraw' ? 4 : 0) + (sk === 'deadeye' ? 6 : 0)
+    + (activeModifier && activeModifier.id === 'charged_air' ? 5 : 0);
 
   const hitW = Math.max(32, 62 - (sweep - 1) * 6.5) + hitBonus;
   const strikeW = Math.min(hitW - 8, Math.max(8, 15 - (sweep - 1) * 1.4) + critBonus);
@@ -4957,8 +5374,8 @@ function startJudgementRingSequence(attacker) {
   }
 
   $('ringTapHint').textContent = eq.isSpell
-    ? 'Tap or Space Each Sweep to Power Up Spell!'
-    : 'Tap or Space Each Sweep to Chain Hits!';
+    ? 'Tap Each Sweep · Power Spell'
+    : 'Tap Each Sweep · Chain Hits';
   $('ringTapHint').classList.add('show');
 
   duelState.ring = {
@@ -5432,6 +5849,20 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
     if (defender.hp <= 0) {
       dRig.pose = 'defeat';
       if (isLeft) ds.rightAlpha = 0.35; else ds.leftAlpha = 0.35;
+      if (defender.isBoss) {
+        duelState.floats.push({x: dx, y: dy - 84, text: '♛ BOSS SLAIN!', col: '#ffe078', t0: performance.now(), size: 26});
+        units.filter(al => al.team === 'player' && alive(al)).forEach(al => {
+          const healAmt = Math.min(4, al.maxHp - al.hp);
+          if (healAmt > 0) {
+            al.hp += healAmt;
+            mapAnims.push({type: 'heal', x: al.x, y: al.y, t0: performance.now(), dur: 820});
+            mapAnims.push({type: 'float', x: al.x, y: al.y, text: `+${healAmt} HP`, color: '#ffe58f', t0: performance.now(), dur: 940});
+          }
+        });
+        updateDuelBars(ds.left, ds.right);
+        addLog(`♛ <b>BOSS SLAIN!</b> <b>${defender.name}</b> has fallen — company rallies (+4 HP)!`);
+        toast(`♛ ${defender.name} slain! Company +4 HP!`);
+      }
       if (attacker.skill && attacker.skill.id === 'gale_surge' && alive(attacker)) {
         attacker.hp = Math.min(attacker.maxHp, attacker.hp + 5);
         attacker.bonusDef = 2;
@@ -5662,14 +6093,18 @@ function spawnBattleUnits() {
     });
   });
 
-  // Battle 1 starts with 5 enemies, +1 every 2 battles up to 9; +2 HP & +1 ATK per battle climb
-  const enemyCount = Math.min(9, 5 + Math.floor((battleNum - 1) / 2));
-  const hpBonus = (battleNum - 1) * 2;
-  const atkBonus = (battleNum - 1);
+  // EXACT 1:1 ENEMY-TO-ALLY COUNT: 1 Map Boss + (playerCount - 1) dynamic roguelike enemies!
+  const playerCount = units.filter(u => u.team === 'player').length;
+  const totalEnemies = playerCount;
+  const hpBonus = (battleNum - 1) * 3;
+  const atkBonus = Math.floor((battleNum - 1) * 1.0);
+  const defBonus = Math.floor((battleNum - 1) / 2);
 
+  // Build shuffled walkable northern spawn candidates (excluding Boss throne (5, 1))
   const candidates = [];
   for (let y = 0; y <= 3; y++) {
     for (let x = 1; x < W - 1; x++) {
+      if (x === 5 && y === 1) continue;
       if (terrain[y][x] !== 'water' && terrain[y][x] !== 'mountain') candidates.push([x, y]);
     }
   }
@@ -5678,19 +6113,88 @@ function spawnBattleUnits() {
     [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
   }
 
-  for (let i = 0; i < enemyCount && i < candidates.length; i++) {
-    const tpl = ENEMY_DEFS[i % ENEMY_DEFS.length];
+  // 1) Spawn the Map's Unique Roguelike Boss on the northern Boss Dais (5, 1)!
+  const bossTpl = BOSS_DEFS.find(b => b.id === activeTheme.bossId) || BOSS_DEFS[0];
+  const bossAffix = BOSS_AFFIXES[Math.floor(Math.random() * BOSS_AFFIXES.length)];
+  let bx = 5, by = 1;
+  if (terrain[by][bx] === 'water' || terrain[by][bx] === 'mountain') {
+    const fb = candidates.shift() || [5, 1];
+    bx = fb[0]; by = fb[1];
+    terrain[by][bx] = 'plain';
+  }
+  const bossHp = bossTpl.hp + hpBonus + (bossAffix.hpMod || 0);
+  const bossLoadout = bossTpl.loadout ? bossTpl.loadout.map(item => ({...item})) : null;
+  units.push({
+    ...bossTpl,
+    id: 'enemy_boss',
+    name: bossTpl.name,
+    team: 'enemy',
+    isBoss: true,
+    affix: bossAffix,
+    num: 1,
+    hp: bossHp,
+    maxHp: bossHp,
+    atk: bossTpl.atk + atkBonus + (bossAffix.atkMod || 0),
+    def: bossTpl.def + defBonus + (bossAffix.defMod || 0),
+    move: bossTpl.move + (bossAffix.movMod || 0),
+    equipIdx: 0,
+    loadout: bossLoadout,
+    weapon: bossLoadout ? bossLoadout[0].kind : bossTpl.weapon,
+    statuses: {burn: 0, poison: 0, chill: 0, sunder: 0, weaken: 0},
+    stepsMoved: 0,
+    bonusDef: 0,
+    x: bx, y: by,
+    moved: false, acted: false
+  });
+
+  // 2) Spawn (playerCount - 1) Dynamic Roguelike Enemies drawn from biome pool + elite affixes!
+  const poolIds = (activeTheme.enemyPool && activeTheme.enemyPool.length)
+    ? activeTheme.enemyPool.slice()
+    : ENEMY_DEFS.map(e => e.id);
+  // Shuffle pool so squads vary organically every single run
+  for (let i = poolIds.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [poolIds[i], poolIds[j]] = [poolIds[j], poolIds[i]];
+  }
+  const eliteChance = Math.min(0.82, 0.45 + (battleNum - 1) * 0.12);
+
+  for (let i = 0; i < totalEnemies - 1 && i < candidates.length; i++) {
+    // 80% from biome pool (cycled for rich class variety), 20% wildcard from all 7 archetypes
+    const pickId = Math.random() < 0.80
+      ? poolIds[i % poolIds.length]
+      : ENEMY_DEFS[Math.floor(Math.random() * ENEMY_DEFS.length)].id;
+    const tpl = ENEMY_DEFS.find(e => e.id === pickId) || ENEMY_DEFS[i % ENEMY_DEFS.length];
     const [ex, ey] = candidates[i];
+
+    const rollElite = Math.random() < eliteChance;
+    const affix = rollElite ? ENEMY_AFFIXES[Math.floor(Math.random() * ENEMY_AFFIXES.length)] : null;
+    const eHp = tpl.hp + hpBonus + (affix ? (affix.hpMod || 0) : 0);
+    const eLoadout = tpl.loadout ? tpl.loadout.map(item => ({...item})) : null;
+    if (affix && affix.effect && eLoadout && eLoadout[0]) {
+      eLoadout[0].effect = affix.effect;
+      eLoadout[0].tag = `${eLoadout[0].tag} · ${affix.tag}`;
+    }
+
     units.push({
       ...tpl,
-      id: `enemy_${i + 1}`,
-      name: `${tpl.name} ${i + 1}`,
+      id: `enemy_${i + 2}`,
+      name: affix ? `${affix.name} ${tpl.name}` : `${tpl.name}`,
       team: 'enemy',
-      num: i + 1,
-      hp: tpl.hp + hpBonus,
-      maxHp: tpl.hp + hpBonus,
-      atk: tpl.atk + atkBonus,
+      isBoss: false,
+      affix,
+      dodgeBonus: affix && affix.dodgeBonus ? affix.dodgeBonus : 0,
+      num: i + 2,
+      hp: eHp,
+      maxHp: eHp,
+      atk: Math.max(1, tpl.atk + atkBonus + (affix ? (affix.atkMod || 0) : 0)),
+      def: Math.max(0, tpl.def + defBonus + (affix ? (affix.defMod || 0) : 0)),
+      move: tpl.move + (affix ? (affix.movMod || 0) : 0),
+      equipIdx: 0,
+      loadout: eLoadout,
+      weapon: eLoadout ? eLoadout[0].kind : tpl.weapon,
       statuses: {burn: 0, poison: 0, chill: 0, sunder: 0, weaken: 0},
+      stepsMoved: 0,
+      bonusDef: 0,
       x: ex, y: ey,
       moved: false, acted: false
     });
@@ -5709,13 +6213,19 @@ async function startBattle() {
   gameBusy = true;
   logItems = [];
 
+  const boss = units.find(u => u.team === 'enemy' && u.isBoss);
+  const foeCount = units.filter(u => u.team === 'enemy').length;
   $('battleNum').textContent = `BATTLE ${String(battleNum).padStart(2, '0')}`;
-  $('mapName').textContent = `✧ ${MAP_NAMES[(battleNum - 1) % MAP_NAMES.length]}`;
-  addLog(`<b>Battle ${battleNum}</b> begins across ${MAP_NAMES[(battleNum - 1) % MAP_NAMES.length]}.`);
+  $('mapName').innerHTML = `✧ ${activeTheme.name} <span class="map-mod-pill" title="${activeModifier.desc}">${activeModifier.icon} ${activeModifier.name}</span>`;
+  addLog(`<b>Battle ${battleNum}</b> · <b>${activeTheme.name}</b> (${activeTheme.subtitle}) — ${foeCount} vs ${foeCount}!`);
+  addLog(`${activeModifier.icon} <b>${activeModifier.name}:</b> ${activeModifier.desc}`);
+  if (boss) {
+    addLog(`♛ Map Boss: <b>${boss.name}</b> (${boss.affix ? `${boss.affix.name} · ` : ''}${boss.cls}) commands the northern dais!`);
+  }
 
   resizeMapCanvas();
   renderBattleUI();
-  await showPhaseBanner('PLAYER PHASE', `BATTLE ${String(battleNum).padStart(2, '0')}`, false);
+  await showPhaseBanner('PLAYER PHASE', boss ? `♛ BOSS: ${boss.name.toUpperCase()}` : `BATTLE ${String(battleNum).padStart(2, '0')}`, false);
   gameBusy = false;
   setSelection(units.find(u => u.team === 'player' && alive(u)));
 }
@@ -5745,10 +6255,14 @@ function statusPillsHTML(u) {
 function renderBattleUI() {
   const livingEnemies = units.filter(u => u.team === 'enemy' && alive(u)).length;
   const livingAllies = units.filter(u => u.team === 'player' && alive(u)).length;
+  const boss = units.find(u => u.team === 'enemy' && u.isBoss);
 
   $('phaseText').textContent = phase === 'player' ? 'Player Phase' : phase === 'enemy' ? 'Enemy Phase' : 'Battle Complete';
   $('phaseText').classList.toggle('enemy', phase === 'enemy');
-  $('objective').innerHTML = `Defeat every enemy<br>${livingEnemies} bandit${livingEnemies === 1 ? '' : 's'} remain`;
+  const bossLine = boss
+    ? (alive(boss) ? `♛ ${boss.name}` : '♛ Boss Slain')
+    : 'Defeat every foe';
+  $('objective').innerHTML = `${bossLine}<br>${livingEnemies} foe${livingEnemies === 1 ? '' : 's'} remain`;
   $('standing').textContent = `${livingAllies} standing`;
 
   // Roster
@@ -5766,22 +6280,30 @@ function renderBattleUI() {
     row.onclick = () => { SFX.click(); setSelection(byId(row.dataset.id)); };
   });
 
-  // Inspect Card (shows effective stats, active statuses & signature skill)
+  // Inspect Card (shows effective stats, Boss/Affix badges, active statuses & signature skill)
   const u = byId(inspectId) || byId(selectedId) || units.find(x => alive(x));
   if (u) {
     const eq = getEquipped(u);
     const tName = terrain[u.y][u.x];
-    const tLabel = tName === 'forest' ? 'Forest · 15% Dodge' : tName === 'plain' ? 'Plains' : tName.charAt(0).toUpperCase() + tName.slice(1);
+    const forestPct = (activeModifier && activeModifier.id === 'misty_canopy') ? 25 : 15;
+    const tLabel = tName === 'forest' ? `Forest · ${forestPct}% Dodge` : tName === 'plain' ? 'Plains' : tName.charAt(0).toUpperCase() + tName.slice(1);
     const pct = clamp(100 * u.hp / u.maxHp, 0, 100);
     const effHeal = getEffHeal(u);
     const rngLabel = getEffMinRange(u) === getEffRange(u) ? `${getEffRange(u)}` : `${getEffMinRange(u)}–${getEffRange(u)}`;
+    const roleTag = u.team === 'player' ? `HERO #${u.num}` : u.isBoss ? '♛ MAP BOSS' : u.affix ? `ELITE · ${u.affix.name.toUpperCase()}` : 'ENEMY';
+    const nameBadge = u.isBoss
+      ? '<span class="boss-badge">♛ BOSS</span>'
+      : (u.affix ? `<span class="affix-badge">${u.affix.name}</span>` : '');
+    const affixNote = u.affix
+      ? `<div class="inspect-skill" style="border-color:rgba(218,162,255,0.4)"><b>${u.isBoss ? 'Boss Trait' : 'Affix'} (${u.affix.name}):</b> ${u.affix.tag}</div>`
+      : '';
     $('inspectCard').innerHTML = `
-      <div class="info-title">Unit Status <small>${u.team === 'player' ? `HERO #${u.num}` : 'ENEMY'}${u.acted && alive(u) ? ' · ACTED' : ''}</small></div>
+      <div class="info-title">Unit Status <small>${roleTag}${u.acted && alive(u) ? ' · ACTED' : ''}</small></div>
       <div class="inspect-top">
         <div class="inspect-portrait"><canvas id="inspectPortraitCanvas" width="96" height="108"></canvas></div>
         <div class="inspect-name">
-          <strong>${u.name}</strong>
-          <small>${u.cls} · ${eq.name}${u.fly ? ' · Flying' : ''}</small>
+          <strong>${u.name}${nameBadge}</strong>
+          <small>${u.cls} · ${eq.name}${u.fly ? ' · Flying' : u.horse ? ' · Mounted' : ''}</small>
           <span class="inspect-terrain">${tLabel}</span>
           ${statusPillsHTML(u)}
         </div>
@@ -5794,7 +6316,7 @@ function renderBattleUI() {
         <div class="stat-box"><b>${getEffMove(u)}</b>MOV</div>
         <div class="stat-box"><b>${effHeal ? effHeal : rngLabel}</b>${effHeal ? `HEAL R${getEffHealRange(u)}` : 'RNG'}</div>
       </div>
-      ${u.skill ? `<div class="inspect-skill"><b>${u.skill.name}:</b> ${u.skill.desc}</div>` : ''}`;
+      ${u.skill ? `<div class="inspect-skill"><b>${u.skill.name}:</b> ${u.skill.desc}</div>` : ''}${affixNote}`;
     drawAnimePortrait($('inspectPortraitCanvas'), u, u.team === 'enemy' ? -1 : 1);
   }
 
@@ -5835,7 +6357,7 @@ function renderBattleUI() {
   $('attackBtn').classList.toggle('active', mode === 'attack');
   $('healBtn').classList.toggle('active', mode === 'heal');
   $('orderHint').textContent = !ready
-    ? (phase === 'enemy' ? 'Bandits acting...' : 'Select a ready hero')
+    ? (phase === 'enemy' ? 'Foes acting...' : 'Select a ready hero')
     : mode === 'move' ? 'Drag hero to move'
     : mode === 'attack' ? 'Tap red enemy'
     : mode === 'heal' ? 'Tap injured ally'
@@ -5971,12 +6493,13 @@ function finishBattle(win) {
   gameBusy = true;
   phase = 'result';
   if (win) SFX.win();
-  $('resultKicker').textContent = win ? `BATTLE ${String(battleNum).padStart(2, '0')} CLEARED` : 'COMPANY FALLEN';
+  const boss = units.find(u => u.team === 'enemy' && u.isBoss);
+  $('resultKicker').textContent = win ? `BATTLE ${String(battleNum).padStart(2, '0')} · ${activeTheme.name.toUpperCase()}` : 'COMPANY FALLEN';
   $('resultTitle').textContent = win ? 'Victory!' : 'Defeat';
   $('resultText').textContent = win
-    ? `Your company triumphed in Battle ${battleNum}. The next frontier awaits with stronger bandits and a freshly sculpted HD-2D battlefield.`
-    : 'Every hero has fallen. Rally your company and retry this battle.';
-  $('resultBtn').textContent = win ? 'Continue to Next Battle →' : 'Retry Battle →';
+    ? `Your company conquered ${activeTheme.name}${boss ? ` and defeated ${boss.name}` : ''}! A new procedural frontier, fresh modifiers, and a new Map Boss await ahead.`
+    : 'Every hero has fallen. Rally your company and face a freshly rolled frontier.';
+  $('resultBtn').textContent = win ? 'Venture to Next Frontier →' : 'Retry Battle →';
   $('resultBtn').onclick = () => {
     SFX.click();
     if (win) battleNum++;
@@ -6039,8 +6562,10 @@ async function beginEnemyPhase() {
   gameBusy = true;
   renderBattleUI();
 
-  await showPhaseBanner('ENEMY PHASE', 'BANDIT ADVANCE', true);
-  addLog('The bandits begin their advance.');
+  const boss = units.find(u => u.team === 'enemy' && u.isBoss);
+  const bannerSub = boss && alive(boss) ? `${boss.name.toUpperCase()}'S HOST` : 'ENEMY ADVANCE';
+  await showPhaseBanner('ENEMY PHASE', bannerSub, true);
+  addLog(boss && alive(boss) ? `<b>${boss.name}</b> rallies the enemy host!` : 'The enemy host begins its advance.');
 
   const enemies = units.filter(u => u.team === 'enemy' && alive(u));
   for (const e of enemies) {
@@ -6057,11 +6582,21 @@ async function beginEnemyPhase() {
 
   if (!checkBattleEnd()) {
     phase = 'player';
-    units.filter(u => u.team === 'player').forEach(u => { u.acted = false; u.moved = false; u.stepsMoved = 0; u.bonusDef = 0; decayDebuffs(u); });
+    units.filter(u => u.team === 'player').forEach(u => {
+      u.acted = false; u.moved = false; u.stepsMoved = 0; u.bonusDef = 0; decayDebuffs(u);
+      if (alive(u) && activeModifier && activeModifier.id === 'sanctified' && u.hp < u.maxHp) {
+        const amt = Math.min(2, u.maxHp - u.hp);
+        u.hp += amt;
+        mapAnims.push({type: 'heal', x: u.x, y: u.y, t0: performance.now(), dur: 700});
+        mapAnims.push({type: 'float', x: u.x, y: u.y, text: `+${amt} HP`, color: '#9cf5b9', t0: performance.now(), dur: 820});
+      }
+    });
     renderBattleUI();
     await showPhaseBanner('PLAYER PHASE', 'YOUR COMMAND', false);
     gameBusy = false;
-    addLog('Player Phase. Your company stands ready.');
+    addLog(activeModifier && activeModifier.id === 'sanctified'
+      ? '✧ <b>Sanctified Ground</b> restores +2 HP to injured heroes.'
+      : 'Player Phase. Your company stands ready.');
     setSelection(units.find(u => u.team === 'player' && alive(u)));
   }
 }
@@ -6069,6 +6604,7 @@ async function beginEnemyPhase() {
 async function runEnemyTurn(e) {
   const players = units.filter(u => u.team === 'player' && alive(u));
   if (!players.length) return;
+  e.stepsMoved = 0;
 
   // Evaluate reachable tiles using effective (chill-aware) movement & debuff-aware attack
   const rMap = computeReachable(e, getEffMove(e));
@@ -6082,7 +6618,7 @@ async function runEnemyTurn(e) {
       if (inRange) {
         const dmg = calcForecastDmg(e, p);
         const killBonus = p.hp <= dmg ? 100 : 0;
-        const score = killBonus + dmg * 4 + (1 - p.hp / p.maxHp) * 18 - calcDodgeChance(p) * 35;
+        const score = killBonus + dmg * 4 + (1 - p.hp / p.maxHp) * 18 - calcDodgeChance(p, e) * 35;
         if (score > bestScore) { bestScore = score; bestMove = pos; bestTarget = p; }
       }
     }
@@ -6090,6 +6626,7 @@ async function runEnemyTurn(e) {
 
   if (bestMove && (bestMove.x !== e.x || bestMove.y !== e.y)) {
     const path = extractPath(rMap, bestMove.x, bestMove.y);
+    e.stepsMoved = Math.max(0, path.length - 1);
     await animateMoveAlongPath(e, path);
     gameBusy = true;
   } else if (!bestTarget) {
