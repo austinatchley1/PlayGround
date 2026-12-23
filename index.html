@@ -1016,19 +1016,20 @@ canvas.map.dragging{cursor:grabbing}
 .modal.show{display:flex}
 .modal-box{
   width:min(420px,100%);
-  padding:26px 24px;
-  border-radius:16px;
-  background:linear-gradient(170deg,#222d2a,#151c1b);
-  border:1px solid var(--gold);
-  box-shadow:var(--shadow);
+  padding:24px 22px;
+  border-radius:14px;
+  background:linear-gradient(170deg,rgba(14,26,36,0.96),rgba(9,16,24,0.98));
+  border:1px solid rgba(158,232,255,0.45);
+  box-shadow:0 22px 54px rgba(2,6,14,0.75), 0 0 24px rgba(100,205,255,0.14);
   text-align:center;
 }
 .modal-box h2{
   margin:4px 0 10px;
   font-family:var(--serif);
-  font-size:30px;letter-spacing:0.08em;color:var(--parchment);
+  font-size:28px;font-weight:700;letter-spacing:0.1em;color:#ffffff;
+  text-shadow:0 0 14px rgba(158,232,255,0.4);
 }
-.modal-box p{margin:0 0 20px;font-size:13.5px;line-height:1.55;color:var(--parchment-dim)}
+.modal-box p{margin:0 0 18px;font-size:13px;line-height:1.55;color:rgba(214,234,246,0.84)}
 
 /* Swirl Warp Transition Canvas */
 #warpCanvas{
@@ -1048,12 +1049,16 @@ canvas.map.dragging{cursor:grabbing}
   height:clamp(420px,74dvh,780px);
   max-height:calc(100dvh - 122px);
 }
-.engage-hud{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.engage-hud{
+  padding-bottom:calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(10,20,30,0.95),rgba(6,12,20,0.98));
+  border-top:1px solid rgba(158,232,255,0.34);
+}
 
 /* Unfolded Pixel 10 Pro Fold (~660px–980px inner display) & Tablet Side-by-Side Layout */
 @media(min-width:660px) and (max-width:980px){
   .app{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
-  .battle-layout{grid-template-columns:minmax(0,1fr) 264px;gap:10px;align-items:stretch}
+  .battle-layout{grid-template-columns:minmax(0,1fr) 268px;gap:10px;align-items:stretch}
   .canvas-wrap{aspect-ratio:auto;height:calc(100dvh - 146px);min-height:420px;max-height:calc(100dvh - 134px)}
   .battle-side{max-height:calc(100dvh - 134px);overflow-y:auto;padding-right:2px}
   .deploy-grid{grid-template-columns:repeat(2,1fr);gap:8px}
@@ -1072,8 +1077,10 @@ canvas.map.dragging{cursor:grabbing}
   .roster-row{grid-template-columns:22px 1fr;padding:5px}
   .roster-hp{grid-column:span 2;font-size:10px}
   .log{max-height:58px}
+  .engage-hud{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
   .hud-plates{grid-template-columns:1fr 1fr;gap:6px}
-  .combat-center{grid-column:span 2;order:-1;display:flex;justify-content:center;align-items:center;gap:14px;padding:5px 10px}
+  .combat-center{grid-column:span 2;order:-1;display:flex;justify-content:center;align-items:center;gap:14px;padding:4px 10px;min-width:0}
+  .combat-center .dmg-big{font-size:15px}
   .deploy-grid{grid-template-columns:repeat(2,1fr);gap:7px}
   .hero-card{grid-template-columns:46px 1fr;padding:7px 8px;gap:7px}
   .hero-portrait-wrap{width:46px;height:54px}
@@ -1081,8 +1088,13 @@ canvas.map.dragging{cursor:grabbing}
 @media(max-width:460px){
   .deploy-grid{grid-template-columns:1fr}
   .roster-list{grid-template-columns:repeat(2,1fr)}
-  .plate-portrait{width:38px;height:44px}
-  .plate-info strong{font-size:13px}
+  .plate{padding:5px 7px;gap:6px}
+  .plate-portrait{width:36px;height:42px}
+  .plate-info strong{font-size:12.5px}
+  .plate-info .cls-sub{font-size:8.5px;margin-bottom:2px}
+  .plate-equip{font-size:9.5px;padding:1.5px 6px;margin-bottom:4px}
+  .hp-cur{font-size:13.5px}
+  .duel-msg{font-size:11.5px;margin-top:6px}
   .summon-grid{grid-template-columns:1fr}
 }
 </style>
@@ -1098,7 +1110,7 @@ canvas.map.dragging{cursor:grabbing}
       </div>
     </div>
     <div class="top-actions">
-      <button class="pill-btn" id="ringToggleTop" title="Toggle Judgement Ring active timing">Ring: Classic</button>
+      <button class="pill-btn active" id="ringToggleTop" title="Toggle Judgement Ring active timing">Ring: Active</button>
       <button class="pill-btn" id="audioBtn" title="Toggle sound effects">SFX: On</button>
     </div>
   </header>
@@ -1110,12 +1122,12 @@ canvas.map.dragging{cursor:grabbing}
     <div class="title-content">
       <div class="eyebrow">HD-2D Tactical RPG Saga</div>
       <h2>RITUAL RING</h2>
-      <p>Lead Alden and up to six chosen allies across sunlit 2.5D octagon battlefields, clashing in animated HD-2D duels powered by the Judgement Ring.</p>
+      <p>Lead Alden and up to six chosen allies across dynamic 2.5D frontiers, chaining attacks with the Judgement Ring, anime skill cut-ins, and Summon Crystal Eidolons.</p>
       <div class="mode-switch" role="group" aria-label="Combat timing mode">
-        <button class="mode-opt active" id="modeClassicBtn" data-mode="classic">Classic Tactics</button>
-        <button class="mode-opt" id="modeRingBtn" data-mode="ring">Judgement Ring</button>
+        <button class="mode-opt" id="modeClassicBtn" data-mode="classic">Classic Tactics</button>
+        <button class="mode-opt active" id="modeRingBtn" data-mode="ring">Judgement Ring</button>
       </div>
-      <div class="mode-desc" id="modeDesc">Classic Fire Emblem flow: direct cinematic duels with no critical hits.</div>
+      <div class="mode-desc" id="modeDesc">Ring first, then attack: sweep up to 5× for multi-hit combos or powered-up Tier V spells!</div>
       <div>
         <button class="primary-btn" id="beginBtn">Begin the Campaign →</button>
       </div>
@@ -3348,11 +3360,20 @@ function generateMap() {
           };
         }
       }
-      // Place 1 glowing Summon Crystal Shrine on a reachable mid-battlefield tile!
+      // Place 1 glowing Summon Crystal Shrine on a reachable mid-battlefield tile (guaranteed!)
       const crystalSpots = [];
       for (let y = 4; y <= 7; y++) {
         for (let x = 2; x <= 8; x++) {
           if (terrain[y][x] === 'plain' && seen.has(key(x, y))) crystalSpots.push([x, y]);
+        }
+      }
+      if (!crystalSpots.length) {
+        for (let y = 3; y <= 8; y++) {
+          for (let x = 1; x <= 9; x++) {
+            if (terrain[y][x] !== 'water' && terrain[y][x] !== 'mountain' && seen.has(key(x, y))) {
+              crystalSpots.push([x, y]);
+            }
+          }
         }
       }
       if (crystalSpots.length) {
@@ -4242,7 +4263,8 @@ function equipIconFor(eq) {
     if (eq.fx === 'fire') return '🔥';
     if (eq.fx === 'frost') return '❄';
     if (eq.fx === 'lightning') return '⚡';
-    if (eq.fx === 'dark') return '☾';
+    if (eq.fx === 'dark' || eq.fx === 'drain' || eq.fx === 'eclipse') return '☾';
+    if (eq.fx === 'holy') return '✧';
     return '✦';
   }
   const k = (eq.kind || '').toLowerCase();
@@ -4298,7 +4320,7 @@ function updateDuelBars(left, right) {
 
 function updateDuelForecast(a, d) {
   const dmg = calcForecastDmg(a, d);
-  const hit = Math.round((1 - calcDodgeChance(d)) * 100);
+  const hit = Math.round((1 - calcDodgeChance(d, a)) * 100);
   const crit = (combatMode === 'ring' && a.team === 'player') ? 'RING' : '0';
   $('dmgStat').textContent = `DMG ${dmg}`;
   $('hitStat').textContent = `HIT ${hit} · CRIT ${crit}`;
@@ -6145,8 +6167,10 @@ function drawDuelFrame(now) {
     const sc = 1 + (1 - pop) * 0.24;
     const isEnemyTally = ds.comboTeam === 'enemy';
 
+    const hudSc = w < 460 ? 0.84 : 1;
     ctx.save();
-    ctx.translate(16, 18);
+    ctx.translate(w < 460 ? 10 : 16, w < 460 ? 12 : 18);
+    ctx.scale(hudSc, hudSc);
 
     // Subtle dark frosted ribbon backdrop for instant readability over bright Star Ocean mountains
     ctx.fillStyle = 'rgba(10, 15, 28, 0.52)';
@@ -7327,11 +7351,12 @@ function spawnBattleUnits() {
   const atkBonus = Math.floor((battleNum - 1) * 1.0);
   const defBonus = Math.floor((battleNum - 1) / 2);
 
-  // Build shuffled walkable northern spawn candidates (excluding Boss throne (5, 1))
+  // Build shuffled walkable northern spawn candidates (excluding Boss throne (5, 1) and Crystal Shrine)
   const candidates = [];
   for (let y = 0; y <= 3; y++) {
     for (let x = 1; x < W - 1; x++) {
       if (x === 5 && y === 1) continue;
+      if (tileProps[y] && tileProps[y][x] && tileProps[y][x].hasCrystal) continue;
       if (terrain[y][x] !== 'water' && terrain[y][x] !== 'mountain') candidates.push([x, y]);
     }
   }
@@ -7669,7 +7694,7 @@ async function invokeSummon(eidolonId) {
 
   addLog(`💎 <b>SUMMON: ${eidolon.name}!</b> Deals <b>${dmg} AoE DMG</b> to ${foes.length} foe${foes.length === 1 ? '' : 's'}${slainCount ? ` (${slainCount} defeated!)` : ''}${eidolon.heal ? ` & restores +${eidolon.heal} HP to all allies!` : '!'}`);
   toast(`${eidolon.icon} ${eidolon.name} unleashed (${dmg} AoE DMG)!`);
-  await sleep(620);
+  await pause(620);
   gameBusy = false;
   renderBattleUI();
   if (!checkBattleEnd()) {
@@ -8175,6 +8200,28 @@ $('expandFieldBtn').onclick = () => {
 };
 $('summonBtn').onclick = () => openSummonModal();
 $('closeSummonBtn').onclick = () => { SFX.click(); $('summonModal').classList.remove('show'); };
+$('summonModal').addEventListener('click', e => {
+  if (e.target === $('summonModal')) { SFX.click(); $('summonModal').classList.remove('show'); }
+});
+
+window.__handleBackPress = () => {
+  if ($('summonModal').classList.contains('show')) {
+    $('summonModal').classList.remove('show');
+    return true;
+  }
+  if (fieldExpanded) {
+    fieldExpanded = false;
+    $('battleLayout').classList.remove('field-expanded');
+    $('expandFieldBtn').classList.remove('active');
+    requestAnimationFrame(resizeMapCanvas);
+    return true;
+  }
+  if ($('deployScreen').classList.contains('active')) {
+    showScreen('titleScreen');
+    return true;
+  }
+  return false;
+};
 
 $('attackBtn').onclick = () => {
   const actor = byId(selectedId);
@@ -8210,6 +8257,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && duelState && duelState.ring && duelState.ring.active && !duelState.ring.finished) {
     e.preventDefault();
     handleJudgementRingTap();
+  } else if (e.key === 'Escape' && $('summonModal').classList.contains('show')) {
+    $('summonModal').classList.remove('show');
   } else if (e.key === 'q' || e.key === 'Q') {
     camTargetAngle -= Math.PI / 2;
   } else if (e.key === 'e' || e.key === 'E') {
