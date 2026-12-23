@@ -29,8 +29,11 @@
   --line:rgba(228,185,98,0.22);
   --line-soft:rgba(243,238,225,0.11);
   --shadow:0 20px 48px rgba(4,9,8,0.58);
-  --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Times New Roman",serif;
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:"Segoe UI","Helvetica Neue","Roboto","Trebuchet MS",Arial,sans-serif;
+  --sans:"Segoe UI","Helvetica Neue","Roboto",ui-sans-serif,system-ui,-apple-system,Arial,sans-serif;
+  --ff13-cyan:#9ee8ff;
+  --ff13-green:#48f298;
+  --ff13-red:#f04b68;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
@@ -41,6 +44,8 @@ html,body{
   background:radial-gradient(ellipse at 50% 0%,#23312d 0%,var(--bg) 52%,var(--bg-deep) 100%);
   color:var(--text);
   font-family:var(--sans);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0.015em;
   overflow-x:hidden;
   user-select:none;
   -webkit-user-select:none;
@@ -589,21 +594,51 @@ canvas.map.dragging{cursor:grabbing}
   font-size:10px;color:var(--gold-hi);
 }
 .hp-track{
-  height:7px;border-radius:99px;
-  background:#0d1211;overflow:hidden;
-  border:1px solid rgba(255,255,255,0.08);
+  position:relative;
+  height:9px;
+  background:linear-gradient(180deg,rgba(4,10,18,0.94),rgba(10,22,34,0.92));
+  overflow:hidden;
+  border:1px solid rgba(158,232,255,0.34);
+  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,0.85), 0 0 8px rgba(100,205,255,0.16);
+}
+.hp-track::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0) 48%);
 }
 .hp-fill{
-  height:100%;border-radius:99px;
-  background:linear-gradient(90deg,#5aa371,#9ad687);
-  transition:width .24s ease;
+  height:100%;
+  background:linear-gradient(90deg,#169c6d 0%,#3ee892 72%,#e6fff3 100%);
+  box-shadow:0 0 10px rgba(72,242,152,0.72);
+  transition:width .24s cubic-bezier(.2,.8,.2,1);
 }
-.hp-fill.enemy{background:linear-gradient(90deg,#a8413a,#df7165)}
-.hp-fill.low{background:linear-gradient(90deg,#b84438,#e6775a)}
+.hp-fill.enemy{
+  background:linear-gradient(90deg,#941b39 0%,#ed4766 74%,#ffd4dc 100%);
+  box-shadow:0 0 10px rgba(240,75,104,0.72);
+}
+.hp-fill.low{
+  background:linear-gradient(90deg,#c9312b 0%,#ff8b38 74%,#fff1bd 100%);
+  box-shadow:0 0 10px rgba(255,126,64,0.78);
+}
 .hp-cap{
-  display:flex;justify-content:space-between;
-  font-size:11px;color:var(--parchment-dim);
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-size:11px;color:var(--ff13-cyan);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0.08em;
   margin:4px 0 7px;
+}
+.hp-lbl{
+  font-size:9.5px;font-weight:700;letter-spacing:0.16em;
+  color:var(--ff13-cyan);margin-right:4px;opacity:0.9;
+}
+.hp-cur{
+  font-size:15px;font-weight:700;color:#ffffff;
+  text-shadow:0 0 8px rgba(158,232,255,0.55);
+  letter-spacing:0.02em;
+}
+.hp-max{
+  font-size:10.5px;font-weight:500;color:rgba(210,235,248,0.72);
+  margin-left:2px;
 }
 .stat-grid{
   display:grid;grid-template-columns:repeat(4,1fr);gap:5px;
@@ -748,31 +783,34 @@ canvas.map.dragging{cursor:grabbing}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* HD-2D Anime Duel Overlay */
+/* Full-Screen HD-2D Star Ocean / Fire Emblem Battle Scene Overlay */
 .duel-overlay{
   position:fixed;
   inset:0;
   z-index:30;
   display:none;
-  align-items:center;
-  justify-content:center;
-  padding:14px;
-  background:rgba(7,11,11,0.82);
-  backdrop-filter:blur(6px);
+  align-items:stretch;
+  justify-content:stretch;
+  padding:0;
+  background:#0a1012;
 }
 .duel-overlay.show{display:flex}
 .duel-box{
-  width:min(760px,100%);
-  border-radius:18px;
+  width:100vw;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  border-radius:0;
   overflow:hidden;
-  background:#141b1a;
-  border:1px solid var(--gold);
-  box-shadow:0 28px 70px rgba(0,0,0,0.75);
+  background:#111819;
+  border:none;
+  box-shadow:none;
 }
 .duel-stage-wrap{
   position:relative;
+  flex:1;
+  min-height:0;
   width:100%;
-  aspect-ratio:16 / 9;
   background:#1f2e33;
   overflow:hidden;
 }
@@ -793,6 +831,71 @@ canvas.map.dragging{cursor:grabbing}
   pointer-events:none;
 }
 .ring-tap-hint.show{display:block}
+/* Fire Emblem Awakening Anime Skill Activation Cut-In */
+.skill-cutin{
+  position:absolute;left:0;right:0;top:50%;
+  transform:translateY(-50%) skewY(-3deg) scaleY(0.08);
+  z-index:18;display:flex;align-items:center;gap:12px;
+  padding:8px 18px;
+  background:linear-gradient(90deg,rgba(12,26,52,0.96) 0%,rgba(28,62,118,0.94) 55%,rgba(12,26,52,0.38) 100%);
+  border-top:2.5px solid var(--cutin-col,#ffd86b);
+  border-bottom:2.5px solid var(--cutin-col,#ffd86b);
+  box-shadow:0 0 28px rgba(0,0,0,0.75), inset 0 0 24px rgba(255,224,132,0.22);
+  opacity:0;pointer-events:none;
+  transition:opacity .15s ease, transform .20s cubic-bezier(.16,1,.3,1);
+  overflow:hidden;
+}
+.skill-cutin.enemy{
+  flex-direction:row-reverse;text-align:right;
+  background:linear-gradient(270deg,rgba(62,14,18,0.96) 0%,rgba(126,28,34,0.94) 55%,rgba(62,14,18,0.38) 100%);
+}
+.skill-cutin.show{opacity:1;transform:translateY(-50%) skewY(-3deg) scaleY(1)}
+.cutin-portrait-wrap{
+  width:64px;height:64px;border-radius:10px;
+  border:2px solid var(--cutin-col,#ffd86b);
+  box-shadow:0 0 18px var(--cutin-col,#ffd86b);
+  background:#111722;overflow:hidden;flex-shrink:0;transform:skewY(3deg);
+}
+.cutin-portrait-wrap canvas{width:100%;height:100%;display:block}
+.cutin-text{transform:skewY(3deg);min-width:0}
+.cutin-kicker{display:block;font-size:9.5px;font-weight:800;letter-spacing:0.24em;text-transform:uppercase;color:var(--cutin-col,#ffd86b)}
+.cutin-name{display:block;font-family:var(--serif);font-size:clamp(18px,4vw,26px);font-weight:800;letter-spacing:0.08em;color:#fffdf2;text-shadow:0 2px 10px rgba(0,0,0,0.85), 0 0 16px var(--cutin-col,#ffd86b);line-height:1.1}
+.cutin-sub{display:block;margin-top:2px;font-size:10.5px;font-weight:700;color:#eef6ff;letter-spacing:0.05em}
+/* Summon Crystal Button & Eidolon Picker */
+.summon-btn{
+  position:relative;width:100%;margin-top:7px;padding:8px 12px;border-radius:10px;
+  border:1px solid rgba(114,224,255,0.38);
+  background:linear-gradient(135deg,rgba(22,42,58,0.92),rgba(14,26,38,0.95));
+  color:#d9f5ff;font-size:12px;font-weight:700;letter-spacing:0.06em;
+  display:flex;align-items:center;justify-content:space-between;overflow:hidden;
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.summon-btn .summon-fill{
+  position:absolute;left:0;top:0;bottom:0;width:40%;
+  background:linear-gradient(90deg,rgba(56,178,240,0.28),rgba(128,236,255,0.44),rgba(255,222,120,0.38));
+  transition:width .3s ease;pointer-events:none;
+}
+.summon-btn span{position:relative;z-index:1}
+.summon-btn.ready{
+  border-color:#ffe082;color:#fff8dc;
+  box-shadow:0 0 18px rgba(102,226,255,0.48), inset 0 0 12px rgba(255,222,120,0.28);
+  animation:crystalPulse 1.6s ease-in-out infinite;
+}
+.summon-btn:disabled{opacity:0.65;cursor:not-allowed}
+@keyframes crystalPulse{
+  0%,100%{box-shadow:0 0 12px rgba(102,226,255,0.42)}
+  50%{box-shadow:0 0 24px rgba(255,224,122,0.75)}
+}
+.summon-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;text-align:left}
+.summon-card{
+  padding:10px;border-radius:10px;
+  background:linear-gradient(155deg,#1d2b30,#121a1d);
+  border:1px solid var(--line-soft);color:var(--parchment);cursor:pointer;
+  transition:transform .12s ease, border-color .15s ease;
+}
+.summon-card:hover{transform:translateY(-2px);border-color:var(--gold-hi)}
+.summon-card strong{display:block;font-family:var(--serif);font-size:14px;color:var(--gold-hi)}
+.summon-card small{display:block;font-size:10.5px;color:var(--parchment-dim);margin-top:3px;line-height:1.35}
 /* Engage-style HUD */
 .engage-hud{
   background:linear-gradient(180deg,#1b2423,#121817);
@@ -830,33 +933,70 @@ canvas.map.dragging{cursor:grabbing}
 .plate-info{flex:1;min-width:0}
 .plate-info strong{
   display:block;
-  font-family:var(--serif);
-  font-size:14.5px;
-  color:var(--parchment);
+  font-family:var(--sans);
+  font-size:14.5px;font-weight:700;
+  letter-spacing:0.05em;
+  color:#ffffff;
+  text-shadow:0 0 8px rgba(158,232,255,0.35);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.plate-info .cls-sub{font-size:10px;color:var(--parchment-dim);margin-bottom:4px;display:block}
-.plate-hp-text{font-size:11px;font-weight:700;color:var(--parchment);margin-top:3px}
+.plate-info .cls-sub{
+  font-size:9.5px;color:rgba(204,230,245,0.78);
+  letter-spacing:0.08em;text-transform:uppercase;
+  margin-bottom:4px;display:block;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.plate-equip{
+  display:inline-flex;align-items:center;gap:5px;
+  max-width:100%;
+  margin:0 0 5px;
+  padding:2px 8px;
+  border-radius:4px;
+  background:linear-gradient(90deg,rgba(255,212,115,0.2),rgba(255,212,115,0.06));
+  border:1px solid rgba(245,204,116,0.48);
+  font-size:10.5px;font-weight:700;letter-spacing:0.04em;
+  color:#ffe9a8;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);
+}
+.plate-equip.spell{
+  background:linear-gradient(90deg,rgba(120,210,255,0.22),rgba(176,120,255,0.1));
+  border-color:rgba(148,225,255,0.58);
+  color:#ccf4ff;
+}
+.plate.enemy .plate-equip:not(.spell){
+  background:linear-gradient(90deg,rgba(240,88,108,0.22),rgba(240,88,108,0.06));
+  border-color:rgba(245,112,128,0.52);
+  color:#ffd0d6;
+}
+.plate-hp-text{
+  display:flex;align-items:baseline;gap:2px;
+  margin-top:4px;
+  font-family:var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+.plate.enemy .plate-hp-text{justify-content:flex-end}
 .combat-center{
   text-align:center;
   padding:6px 12px;
-  border-radius:10px;
-  background:rgba(10,14,13,0.72);
-  border:1px solid var(--line);
+  border-radius:8px;
+  background:linear-gradient(180deg,rgba(8,18,28,0.82),rgba(6,12,20,0.88));
+  border:1px solid rgba(158,232,255,0.34);
   min-width:128px;
 }
 .combat-center .dmg-big{
   display:block;
-  font-family:var(--serif);
-  font-size:18px;font-weight:700;
-  color:var(--gold-hi);
-  letter-spacing:0.06em;
+  font-family:var(--sans);
+  font-size:18px;font-weight:800;
+  color:#ffffff;
+  text-shadow:0 0 10px rgba(158,232,255,0.55);
+  letter-spacing:0.08em;
 }
 .combat-center .sub-stats{
   display:block;
-  font-size:10.5px;
-  color:var(--parchment-dim);
-  letter-spacing:0.06em;
+  font-size:10px;
+  color:var(--ff13-cyan);
+  letter-spacing:0.1em;
   margin-top:2px;
 }
 .duel-msg{
@@ -901,13 +1041,31 @@ canvas.map.dragging{cursor:grabbing}
   display:none;
 }
 
-/* Responsive Portrait / Android Layout */
-@media(max-width:860px){
+/* Dynamic Field Expand Mode (Works on Folded Cover + Unfolded Inner Pixel 10 Pro Fold!) */
+.battle-layout.field-expanded{grid-template-columns:1fr !important}
+.battle-layout.field-expanded .canvas-wrap{
+  aspect-ratio:auto;
+  height:clamp(420px,74dvh,780px);
+  max-height:calc(100dvh - 122px);
+}
+.engage-hud{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+
+/* Unfolded Pixel 10 Pro Fold (~660px–980px inner display) & Tablet Side-by-Side Layout */
+@media(min-width:660px) and (max-width:980px){
+  .app{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+  .battle-layout{grid-template-columns:minmax(0,1fr) 264px;gap:10px;align-items:stretch}
+  .canvas-wrap{aspect-ratio:auto;height:calc(100dvh - 146px);min-height:420px;max-height:calc(100dvh - 134px)}
+  .battle-side{max-height:calc(100dvh - 134px);overflow-y:auto;padding-right:2px}
+  .deploy-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+}
+
+/* Folded Cover Screen / Narrow Portrait Phone (<660px) */
+@media(max-width:659px){
   .app{padding:8px 9px calc(12px + env(safe-area-inset-bottom))}
   .topbar{padding:4px 2px 8px;margin-bottom:8px}
   .brand h1{font-size:16px}
   .battle-layout{grid-template-columns:1fr;gap:8px}
-  .canvas-wrap{aspect-ratio:1 / 1.02}
+  .canvas-wrap{aspect-ratio:auto;height:clamp(310px,49dvh,500px)}
   .battle-side{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .inspect-card,.actions-card,.roster-card,.log-card{grid-column:span 2}
   .roster-list{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
@@ -925,6 +1083,7 @@ canvas.map.dragging{cursor:grabbing}
   .roster-list{grid-template-columns:repeat(2,1fr)}
   .plate-portrait{width:38px;height:44px}
   .plate-info strong{font-size:13px}
+  .summon-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -969,7 +1128,7 @@ canvas.map.dragging{cursor:grabbing}
       <div>
         <div class="eyebrow">Assemble Your Company</div>
         <h2>Choose Up to Seven Heroes</h2>
-        <p>Alden always leads your company. Draft up to 7 of 20 unique heroes—each with a signature skill and swappable gear.</p>
+        <p>Alden always leads your company. Draft up to 7 of 24 unique heroes across Fortune's Weave &amp; Final Fantasy classes—each with a battle skill proc and swappable gear.</p>
       </div>
       <div class="deploy-counter">
         <button class="pill-btn" id="quickPickBtn">Balanced 7</button>
@@ -979,7 +1138,7 @@ canvas.map.dragging{cursor:grabbing}
     </div>
     <div class="deploy-grid" id="heroGrid"></div>
     <div class="deploy-footer">
-      <span class="hint-text">Tip: Mix flyers (Celica, Rurik, Isolde), ranged healers (Lyra), status mages (Odette, Vesper, Soren), and bruisers!</span>
+      <span class="hint-text">Tip: Mix Summoners (Nyra), War Monks (Kenji), Spellblade Dancers (Linnea), Dark Knights (Corvus), Dragoons, and Mages—and claim Crystal Shrines to summon Eidolons!</span>
       <button class="primary-btn" id="deployBtn" disabled>Enter the Field →</button>
     </div>
   </section>
@@ -994,16 +1153,19 @@ canvas.map.dragging{cursor:grabbing}
       <div class="objective" id="objective">Defeat every foe<br>7 foes remain</div>
     </div>
 
-    <div class="battle-layout">
+    <div class="battle-layout" id="battleLayout">
       <section class="stage-card">
         <div class="stage-bar">
           <span class="map-title" id="mapName">✧ The Verdant Reach</span>
           <div class="cam-controls">
-            <button class="cam-btn" id="rotLeftBtn" title="Rotate diorama left (Q)">⟲ Rotate</button>
+            <button class="cam-btn" id="zoomOutBtn" title="Zoom out battlefield">−</button>
+            <button class="cam-btn" id="zoomInBtn" title="Zoom in battlefield">＋</button>
+            <button class="cam-btn" id="expandFieldBtn" title="Toggle expanded battlefield">⛶</button>
+            <button class="cam-btn" id="rotLeftBtn" title="Rotate diorama left (Q)">⟲</button>
             <button class="cam-btn" id="rotRightBtn" title="Rotate diorama right (E)">⟳</button>
           </div>
         </div>
-        <div class="canvas-wrap">
+        <div class="canvas-wrap" id="mapWrap">
           <canvas class="map" id="mapCanvas" aria-label="HD-2D tactical octagon battlefield"></canvas>
           <div class="forecast-bar" id="forecastBar"></div>
           <div class="phase-banner" id="phaseBanner">
@@ -1026,10 +1188,15 @@ canvas.map.dragging{cursor:grabbing}
             <button class="action-btn heal" id="healBtn" disabled>✚ Heal</button>
             <button class="action-btn" id="waitBtn" disabled>◷ Wait</button>
           </div>
+          <button class="summon-btn" id="summonBtn" disabled title="Charge to 100% via attacks, heals, or Crystal Shrines to summon an Eidolon!">
+            <div class="summon-fill" id="summonFill"></div>
+            <span>💎 Summon Crystal</span>
+            <span id="summonPct">40%</span>
+          </button>
         </section>
 
         <section class="info-card roster-card">
-          <div class="info-title">Company <small id="standing">5 standing</small></div>
+          <div class="info-title">Company <small id="standing">7 standing</small></div>
           <div class="roster-list" id="roster"></div>
         </section>
 
@@ -1042,12 +1209,20 @@ canvas.map.dragging{cursor:grabbing}
   </section>
 </main>
 
-<!-- Close-up HD-2D Anime Duel Overlay -->
+<!-- Close-up Full-Screen HD-2D Star Ocean / Fire Emblem Duel Overlay -->
 <div class="duel-overlay" id="duelOverlay" role="dialog" aria-modal="true" aria-label="Battle duel">
   <div class="duel-box">
     <div class="duel-stage-wrap" id="duelStageWrap">
       <canvas id="duelCanvas"></canvas>
-      <div class="ring-tap-hint" id="ringTapHint">Tap or Space to Strike!</div>
+      <div class="ring-tap-hint" id="ringTapHint">Tap Each Sweep · Chain Hits</div>
+      <div class="skill-cutin" id="skillCutIn">
+        <div class="cutin-portrait-wrap"><canvas id="cutInPortrait" width="96" height="96"></canvas></div>
+        <div class="cutin-text">
+          <span class="cutin-kicker" id="cutInKicker">SKILL ACTIVATED</span>
+          <strong class="cutin-name" id="cutInName">AETHER</strong>
+          <span class="cutin-sub" id="cutInSub">+35% DMG · LIFESTEAL</span>
+        </div>
+      </div>
     </div>
     <div class="engage-hud">
       <div class="hud-plates">
@@ -1055,9 +1230,10 @@ canvas.map.dragging{cursor:grabbing}
           <div class="plate-portrait"><canvas id="duelPortA" width="92" height="104"></canvas></div>
           <div class="plate-info">
             <strong id="nameA">Alden</strong>
-            <span class="cls-sub" id="subA">Lord · Sword</span>
+            <span class="cls-sub" id="subA">The Blade · Paladin</span>
+            <div class="plate-equip" id="equipA">⚔ Runeblade</div>
             <div class="hp-track"><div class="hp-fill" id="hpFillA" style="width:100%"></div></div>
-            <div class="plate-hp-text" id="hpTextA">26 / 26 HP</div>
+            <div class="plate-hp-text" id="hpTextA"><span class="hp-lbl">HP</span><span class="hp-cur">26</span><span class="hp-max">/26</span></div>
           </div>
         </div>
         <div class="combat-center">
@@ -1067,15 +1243,27 @@ canvas.map.dragging{cursor:grabbing}
         <div class="plate enemy" id="plateB">
           <div class="plate-portrait"><canvas id="duelPortB" width="92" height="104"></canvas></div>
           <div class="plate-info">
-            <strong id="nameB">Bandit</strong>
-            <span class="cls-sub" id="subB">Bandit · Sword</span>
+            <strong id="nameB">Brigand</strong>
+            <span class="cls-sub" id="subB">Brigand · Rogue</span>
+            <div class="plate-equip" id="equipB">⚔ Jagged Scimitar</div>
             <div class="hp-track"><div class="hp-fill enemy" id="hpFillB" style="width:100%"></div></div>
-            <div class="plate-hp-text" id="hpTextB">20 / 20 HP</div>
+            <div class="plate-hp-text" id="hpTextB"><span class="hp-lbl">HP</span><span class="hp-cur">20</span><span class="hp-max">/20</span></div>
           </div>
         </div>
       </div>
       <div class="duel-msg" id="duelMessage">The clash begins!</div>
     </div>
+  </div>
+</div>
+
+<!-- Summon Crystal Eidolon Modal -->
+<div class="modal" id="summonModal" role="dialog" aria-modal="true" aria-label="Summon Crystal">
+  <div class="modal-box">
+    <div class="eyebrow">💎 SUMMON CRYSTAL AT 100%</div>
+    <h2>Invoke an Eidolon</h2>
+    <p style="margin-bottom:8px">Shatter the Crystal to unleash a battlefield-wide summon (free action!):</p>
+    <div class="summon-grid" id="summonGrid"></div>
+    <button class="pill-btn" id="closeSummonBtn">Cancel</button>
   </div>
 </div>
 
@@ -1100,195 +1288,280 @@ canvas.map.dragging{cursor:grabbing}
    1. HERO & ENEMY ROSTER (EXACT ISSUE #7 STATS + BESPOKE VISUAL METADATA)
    ============================================================================ */
 const HERO_DEFS = [
-  {id:'alden',  name:'Alden',  cls:'Lord',           icon:'♜', weapon:'sword',     hp:26, atk:8,  def:4, move:4, range:1, heal:0,  fly:false, horse:false,
+  {id:'alden',  name:'Alden',  cls:'The Blade · Paladin',        icon:'♜', weapon:'sword',     hp:26, atk:8,  def:4, move:4, range:1, heal:0,  fly:false, horse:false,
    c:'#4b76a1', trim:'#e7c46b', hair:'#395e8f', skin:'#f5cfb4', eye:'#284f7a', style:'lord',      cape:'#2d4d73',
-   skill:{id:'tactician', name:"Tactician's Aura", desc:'Adjacent allies gain +1 ATK in combat.'},
+   skill:{id:'tactician', name:"Tactician's Aura", desc:'Adjacent allies +1 ATK · Battle Proc: Royal Aether (+35% DMG & Heal).'},
    loadout:[
      {id:'royal_sword', name:'Royal Sword', kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',  effect:'wide_ring', tag:'Steady blade (+10° gold ring)'},
      {id:'wing_spear',  name:'Wing Spear',  kind:'lance', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:'pierce',    tag:'Armor-Piercing (ignores 50% DEF)'},
      {id:'runeblade',   name:'Runeblade',   kind:'sword', isSpell:false, atkMod:-1, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'wave',   effect:null,        tag:'Fires golden arc at RNG 1–2'}
    ]},
-  {id:'mira',   name:'Mira',   cls:'Myrmidon',       icon:'⚔', weapon:'sword',     hp:22, atk:8,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
+  {id:'mira',   name:'Mira',   cls:'Shido · Samurai',            icon:'⚔', weapon:'sword',     hp:22, atk:8,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
    c:'#a84e58', trim:'#f2d59b', hair:'#2b222a', skin:'#f6d2ba', eye:'#b53b4a', style:'myrmidon',  cape:'#c94854',
-   skill:{id:'quickdraw', name:'Quickdraw', desc:'+10% natural dodge & +4° wider ruby crit slice.'},
+   skill:{id:'quickdraw', name:'Quickdraw', desc:'+10% Dodge · Battle Proc: Astra Flash (+40% DMG / Parry).'},
    loadout:[
      {id:'katana',      name:'Steel Katana',kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',       effect:null,        tag:'Balanced swift sword'},
      {id:'wo_dao',      name:'Wo Dao',      kind:'sword', isSpell:false, atkMod:-1, defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'slash',       effect:'crit_edge', tag:'Wider red crit (+8° · 1.8× DMG)'},
      {id:'twin_kunai',  name:'Twin Kunai',  kind:'sword', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_knife',effect:null,        tag:'Thrown daggers at RNG 1–2'}
    ]},
-  {id:'bram',   name:'Bram',   cls:'Knight',         icon:'⬟', weapon:'sword',     hp:32, atk:7,  def:7, move:3, range:1, heal:0,  fly:false, horse:false,
+  {id:'bram',   name:'Bram',   cls:'Sentinel · Paladin',         icon:'⬟', weapon:'sword',     hp:32, atk:7,  def:7, move:3, range:1, heal:0,  fly:false, horse:false,
    c:'#637d8c', trim:'#d9b66c', hair:'#6e5846', skin:'#efc3a4', eye:'#3e5866', style:'knight',    cape:'#425866',
-   skill:{id:'iron_wall', name:'Iron Wall', desc:'+2 DEF when defending on Plains or Forest.'},
+   skill:{id:'iron_wall', name:'Iron Wall', desc:'+2 DEF on terrain · Battle Proc: Pavise halves incoming DMG.'},
    loadout:[
      {id:'tower_blade', name:'Tower Blade', kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0,  minRange:1, range:1, heal:0, fx:'slash',        effect:null,     tag:'Balanced knight blade'},
      {id:'bastion_mace',name:'Bastion Mace',kind:'axe',   isSpell:false, atkMod:3,  defMod:2,  movMod:-1, minRange:1, range:1, heal:0, fx:'cleave',       effect:'pierce', tag:'+3 ATK, +2 DEF, -1 MOV · Pierce'},
      {id:'knight_jav',  name:'Javelin',     kind:'lance', isSpell:false, atkMod:-1, defMod:0,  movMod:0,  minRange:1, range:2, heal:0, fx:'thrown_spear', effect:null,     tag:'Thrown spear at RNG 1–2'}
    ]},
-  {id:'sera',   name:'Sera',   cls:'Archer',         icon:'➶', weapon:'bow',       hp:23, atk:8,  def:2, move:4, range:2, heal:0,  fly:false, horse:false,
+  {id:'sera',   name:'Sera',   cls:'Bow Adept · Ranger',         icon:'➶', weapon:'bow',       hp:23, atk:8,  def:2, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#a37544', trim:'#759c62', hair:'#b85f33', skin:'#f4ccb1', eye:'#4f7a44', style:'archer',    cape:'#587a4a',
-   skill:{id:'hawkeye', name:'Hawkeye', desc:'+2 ATK whenever firing from Range 2 or farther.'},
+   skill:{id:'hawkeye', name:'Hawkeye', desc:'+2 ATK at RNG 2+ · Battle Proc: 100% Hit +35% DMG.'},
    loadout:[
      {id:'hunter_bow',  name:'Hunter Bow',  kind:'bow',   isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:2, range:2, heal:0, fx:'arrow', effect:null,     tag:'Standard range-2 longbow'},
      {id:'longbow',     name:'Longbow',     kind:'bow',   isSpell:false, atkMod:-1, defMod:0,  movMod:0, minRange:2, range:3, heal:0, fx:'arrow', effect:null,     tag:'Sniper reach at RNG 2–3'},
      {id:'shortbow',    name:'Shortbow',    kind:'bow',   isSpell:false, atkMod:1,  defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'arrow', effect:null,     tag:'+1 ATK · Fires at RNG 1–2'}
    ]},
-  {id:'odette', name:'Odette', cls:'Mage',           icon:'✦', weapon:'fire tome', hp:20, atk:11, def:1, move:4, range:2, heal:0,  fly:false, horse:false,
+  {id:'odette', name:'Odette', cls:'Black Mage · Diviner',       icon:'✦', weapon:'fire tome', hp:20, atk:11, def:1, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#b85241', trim:'#f2c56b', hair:'#e2b35d', skin:'#f7d4bc', eye:'#b84530', style:'mage',      cape:'#8f3028',
-   skill:{id:'pyromancer', name:'Pyromancer', desc:'+2 ATK when hitting Burned foes.'},
+   skill:{id:'pyromancer', name:'Pyromancer', desc:'+2 ATK vs Burned · Battle Proc: Inferno Flare (+40% DMG & Burn).'},
    loadout:[
-     {id:'fireball',    name:'Fireball',    kind:'fire tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'fire',      effect:'burn',  tag:'Burn: -3 HP/turn for 2 turns'},
-     {id:'frost_lance', name:'Frost Lance', kind:'ice tome',  isSpell:true, atkMod:-2, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',     effect:'chill', tag:'Chill: enemy -2 MOV next turn'},
-     {id:'arc_bolt',    name:'Arc Bolt',    kind:'bolt tome', isSpell:true, atkMod:-3, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'lightning', effect:'chain', tag:'RNG 3 · Chains 4 DMG to nearby foe'}
+     {id:'fireball',    name:'Firaga',      kind:'fire tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'fire',      effect:'burn',  tag:'Burn: -3 HP/turn for 2 turns'},
+     {id:'frost_lance', name:'Blizzaga',    kind:'ice tome',  isSpell:true, atkMod:-2, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',     effect:'chill', tag:'Chill: enemy -2 MOV next turn'},
+     {id:'arc_bolt',    name:'Thundaga',    kind:'bolt tome', isSpell:true, atkMod:-3, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'lightning', effect:'chain', tag:'RNG 3 · Chains 4 DMG to nearby foe'}
    ]},
-  {id:'rowan',  name:'Rowan',  cls:'Cavalier',       icon:'♞', weapon:'lance',     hp:27, atk:8,  def:4, move:6, range:1, heal:0,  fly:false, horse:true,
+  {id:'rowan',  name:'Rowan',  cls:'Cataphract · The Cavalier',  icon:'♞', weapon:'lance',     hp:27, atk:8,  def:4, move:6, range:1, heal:0,  fly:false, horse:true,
    c:'#4e8263', trim:'#e3c072', hair:'#6b422a', skin:'#efc4a3', eye:'#37664b', style:'cavalier',  cape:'#376148', mount:'#8b5738',
-   skill:{id:'vanguard', name:'Vanguard Charge', desc:'+2 ATK if he moved 3+ tiles this turn.'},
+   skill:{id:'vanguard', name:'Vanguard Charge', desc:'+2 ATK after 3+ tiles · Battle Proc: Luna pierces 50% DEF.'},
    loadout:[
      {id:'knight_lance',name:'Knight Lance',kind:'lance', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:null,     tag:'Balanced cavalry lance'},
      {id:'halberd',     name:'Halberd',     kind:'axe',   isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',       effect:null,     tag:'Heavy charge (+3 ATK, -1 DEF)'},
      {id:'cav_javelin', name:'Javelin',     kind:'lance', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_spear', effect:null,     tag:'Thrown cavalry spear (RNG 1–2)'}
    ]},
-  {id:'celica', name:'Celica', cls:'Pegasus Knight', icon:'✧', weapon:'lance',     hp:24, atk:8,  def:3, move:6, range:1, heal:0,  fly:true,  horse:false,
+  {id:'celica', name:'Celica', cls:'Celestial Trooper · Dragoon',icon:'✧', weapon:'lance',     hp:24, atk:8,  def:3, move:6, range:1, heal:0,  fly:true,  horse:false,
    c:'#568cb8', trim:'#f5e7c1', hair:'#72a7d6', skin:'#f7d5be', eye:'#3670a3', style:'pegasus',   cape:'#dfe9f5', mount:'#eef5fc',
-   skill:{id:'sky_grace', name:'Skyward Grace', desc:'+15% dodge against melee foot attackers.'},
+   skill:{id:'sky_grace', name:'Skyward Grace', desc:'+15% aerial dodge · Battle Proc: Gale Dive (+30% DMG / Evade).'},
    loadout:[
      {id:'sky_lance',   name:'Sky Lance',   kind:'lance', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:null,        tag:'Agile aerial lance'},
      {id:'gale_pike',   name:'Gale Pike',   kind:'lance', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:'knockback', tag:'+2 ATK · Pushes foe back 1 tile'},
      {id:'wind_jav',    name:'Wind Javelin',kind:'lance', isSpell:false, atkMod:-1, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_spear', effect:null,        tag:'Aerial thrown lance (RNG 1–2)'}
    ]},
-  {id:'noel',   name:'Noel',   cls:'Cleric',         icon:'✚', weapon:'staff',     hp:21, atk:0,  def:2, move:4, range:1, heal:13, fly:false, horse:false,
+  {id:'noel',   name:'Noel',   cls:'White Mage · Wiseman',       icon:'✚', weapon:'staff',     hp:21, atk:0,  def:2, move:4, range:1, heal:13, fly:false, horse:false,
    c:'#8779a6', trim:'#f0d484', hair:'#e8d6b8', skin:'#f7d7c2', eye:'#69598a', style:'cleric',    cape:'#ebe4d4',
-   skill:{id:'merciful', name:'Merciful Light', desc:'Heals +4 extra HP to allies below 50% HP.'},
+   skill:{id:'merciful', name:'Merciful Light', desc:'+4 HP low-HP heal · Battle Proc: Radiant Smite / Miracle Ward.'},
    loadout:[
-     {id:'mend_staff',  name:'Mend Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, healRange:1, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
-     {id:'solar_smite', name:'Solar Smite', kind:'holy tome', isSpell:true, atkMod:7, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy', effect:'weaken', tag:'Holy beam (ATK 7 · RNG 2 · Weaken)'}
+     {id:'mend_staff',  name:'Curaga Staff',kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, healRange:1, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
+     {id:'solar_smite', name:'Holy Beam',   kind:'holy tome', isSpell:true, atkMod:7, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy', effect:'weaken', tag:'Holy beam (ATK 7 · RNG 2 · Weaken)'}
    ]},
-  {id:'dain',   name:'Dain',   cls:'Fighter',        icon:'⚒', weapon:'axe',       hp:30, atk:10, def:3, move:4, range:1, heal:0,  fly:false, horse:false,
+  {id:'dain',   name:'Dain',   cls:'Gladiator · Warrior',        icon:'⚒', weapon:'axe',       hp:30, atk:10, def:3, move:4, range:1, heal:0,  fly:false, horse:false,
    c:'#967144', trim:'#d9a259', hair:'#5c3c24', skin:'#e8b691', eye:'#6b4a26', style:'fighter',   cape:'#754f2d',
-   skill:{id:'heavy_swing', name:'Heavy Swing', desc:'+2 ATK against full-HP foes.'},
+   skill:{id:'heavy_swing', name:'Heavy Swing', desc:'+2 ATK vs full-HP · Battle Proc: Colossus (+45% DMG).'},
    loadout:[
      {id:'battle_axe',  name:'Battle Axe',  kind:'axe', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:null,     tag:'Heavy twin-blade axe'},
      {id:'ruin_hammer', name:'Ruin Hammer', kind:'axe', isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:'pierce', tag:'+3 ATK · Ignores 50% DEF'},
      {id:'hand_axe',    name:'Hand Axe',    kind:'axe', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe', effect:null,     tag:'Spinning thrown axe (RNG 1–2)'}
    ]},
-  {id:'vesper', name:'Vesper', cls:'Shaman',         icon:'☾', weapon:'dark tome', hp:21, atk:12, def:1, move:4, range:2, heal:0,  fly:false, horse:false,
+  {id:'vesper', name:'Vesper', cls:'The Avatar · Druid',         icon:'☾', weapon:'dark tome', hp:21, atk:12, def:1, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#5a527a', trim:'#d8b366', hair:'#c7c2d6', skin:'#ebd0c4', eye:'#8c63a8', style:'shaman',    cape:'#342f4a',
-   skill:{id:'hexmaster', name:'Hexmaster', desc:'All debuffs she inflicts last +1 extra turn.'},
+   skill:{id:'hexmaster', name:'Hexmaster', desc:'+1 debuff turn · Battle Proc: Abyssal Hex (+30% DMG & Drain).'},
    loadout:[
-     {id:'miasma',      name:'Miasma',      kind:'dark tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'dark',    effect:'sunder', tag:'Sunder: enemy -2 DEF for 3 turns'},
-     {id:'nosferatu',   name:'Nosferatu',   kind:'dark tome', isSpell:true, atkMod:-3, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'drain',   effect:'drain',  tag:'Life Drain: heals 50% of DMG dealt'},
-     {id:'eclipse_hex', name:'Eclipse Hex', kind:'dark tome', isSpell:true, atkMod:-5, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'eclipse', effect:'weaken', tag:'RNG 3 · Weaken: enemy -3 ATK'}
+     {id:'miasma',      name:'Bio-Miasma',  kind:'dark tome', isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'dark',    effect:'sunder', tag:'Sunder: enemy -2 DEF for 3 turns'},
+     {id:'nosferatu',   name:'Osmose Drain',kind:'dark tome', isSpell:true, atkMod:-3, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'drain',   effect:'drain',  tag:'Life Drain: heals 50% of DMG dealt'},
+     {id:'eclipse_hex', name:'Gravity Hex', kind:'dark tome', isSpell:true, atkMod:-5, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'eclipse', effect:'weaken', tag:'RNG 3 · Weaken: enemy -3 ATK'}
    ]},
-  {id:'kestrel',name:'Kestrel',cls:'Thief',          icon:'♧', weapon:'sword',     hp:22, atk:7,  def:3, move:5, range:1, heal:0,  fly:false, horse:false,
+  {id:'kestrel',name:'Kestrel',cls:'Shadow Seeker · Ninja',      icon:'♧', weapon:'sword',     hp:22, atk:7,  def:3, move:5, range:1, heal:0,  fly:false, horse:false,
    c:'#417d6c', trim:'#d6be7a', hair:'#283635', skin:'#efc7aa', eye:'#3aa382', style:'thief',     cape:'#2b5248',
-   skill:{id:'shadowstep', name:'Shadowstep', desc:'+2 ATK when striking a foe adjacent to an ally.'},
+   skill:{id:'shadowstep', name:'Shadowstep', desc:'+2 ATK flanking · Battle Proc: Lethal Shadow (+40% DMG & Poison).'},
    loadout:[
      {id:'shadow_dirk', name:'Shadow Dirk', kind:'sword', isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',  tag:'Nimble stance (+15% Dodge)'},
      {id:'venom_fang',  name:'Venom Fang',  kind:'sword', isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'poison', tag:'Poison: -3 HP/turn for 2 turns'},
-     {id:'throw_knife', name:'Throw Knives',kind:'sword', isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'thrown_knife', effect:null,     tag:'Silent ranged volley (RNG 1–2)'}
+     {id:'throw_knife', name:'Fuma Shuriken',kind:'sword',isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'thrown_knife', effect:null,     tag:'Silent ranged volley (RNG 1–2)'}
    ]},
-  {id:'rurik',  name:'Rurik',  cls:'Wyvern Rider',   icon:'◆', weapon:'axe',       hp:30, atk:9,  def:5, move:5, range:1, heal:0,  fly:true,  horse:false,
+  {id:'rurik',  name:'Rurik',  cls:'Bau Lord · Dragoon',         icon:'◆', weapon:'axe',       hp:30, atk:9,  def:5, move:5, range:1, heal:0,  fly:true,  horse:false,
    c:'#965d3f', trim:'#e0b25c', hair:'#3d2922', skin:'#e5b28e', eye:'#b5602f', style:'wyvern',    cape:'#59342a', mount:'#7a3934',
-   skill:{id:'wyvern_scale', name:'Wyvern Scale', desc:'Takes -2 damage from physical melee attacks.'},
+   skill:{id:'wyvern_scale', name:'Wyvern Scale', desc:'-2 melee DMG · Battle Proc: Drake Scales cuts DMG by 45%.'},
    loadout:[
      {id:'wyvern_axe',  name:'Wyvern Axe',  kind:'axe', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:null, tag:'Balanced heavy axe'},
      {id:'ravager',     name:'Ravager',     kind:'axe', isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:null, tag:'Ferocious dive (+3 ATK, -1 DEF)'},
      {id:'tomahawk',    name:'Tomahawk',    kind:'axe', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe', effect:null, tag:'Thrown wyvern axe (RNG 1–2)'}
    ]},
-  {id:'elowen', name:'Elowen', cls:'Troubadour',     icon:'✚', weapon:'staff',     hp:24, atk:4,  def:3, move:6, range:1, heal:13, fly:false, horse:true,
+  {id:'elowen', name:'Elowen', cls:'Valkyrium · Red Mage',       icon:'✚', weapon:'staff',     hp:24, atk:4,  def:3, move:6, range:1, heal:13, fly:false, horse:true,
    c:'#b07268', trim:'#f2d68d', hair:'#d98f6c', skin:'#f8d6be', eye:'#8f4d43', style:'troubadour',cape:'#f2e5d3', mount:'#d9cfc1',
-   skill:{id:'swift_relief', name:'Swift Relief', desc:'Restores +4 HP to herself whenever she heals an ally.'},
+   skill:{id:'swift_relief', name:'Swift Relief', desc:'Self-heals +4 HP · Battle Proc: Seraph Grace (+30% DMG & Heal).'},
    loadout:[
-     {id:'mend_staff_e',name:'Mend Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, healRange:1, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
-     {id:'solar_smite_e',name:'Solar Smite',kind:'holy tome', isSpell:true, atkMod:4, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy', effect:'weaken', tag:'Holy beam (ATK 8 · RNG 2 · Weaken)'}
+     {id:'mend_staff_e',name:'Cura Staff',  kind:'staff',     isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:13, healRange:1, fx:'holy', effect:null,     tag:'Restores 13 HP to adjacent ally'},
+     {id:'solar_smite_e',name:'Verholy Ray',kind:'holy tome', isSpell:true, atkMod:4, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy', effect:'weaken', tag:'Holy beam (ATK 8 · RNG 2 · Weaken)'}
    ]},
-
-  /* --- 7 NEW HEROES (ROSTER EXPANDED TO 20 UNIQUE PLAYABLE CHARACTERS) --- */
-  {id:'isolde', name:'Isolde', cls:'Pegasus Knight', icon:'❄', weapon:'lance',     hp:23, atk:9,  def:2, move:6, range:1, heal:0,  fly:true,  horse:false,
+  {id:'isolde', name:'Isolde', cls:'Orichaldia · Dragoon',       icon:'❄', weapon:'lance',     hp:23, atk:9,  def:2, move:6, range:1, heal:0,  fly:true,  horse:false,
    c:'#5a7ea6', trim:'#f2c6d4', hair:'#e6edf5', skin:'#f8d7c4', eye:'#5488bd', style:'valkyrie',  cape:'#c96980', mount:'#f5f0f7',
-   skill:{id:'gale_surge', name:'Gale Surge', desc:'Defeating a foe heals +5 HP & grants +2 DEF.'},
+   skill:{id:'gale_surge', name:'Gale Surge', desc:'KO heals +5 HP · Battle Proc: Tempest Surge (+35% DMG & Chill).'},
    loadout:[
      {id:'tempest_lance',name:'Tempest Lance',kind:'lance', isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust',       effect:'knockback', tag:'High-speed lance · Pushes foe 1 tile'},
      {id:'frost_spear',  name:'Frost Spear',  kind:'lance', isSpell:false, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',        effect:'chill',     tag:'RNG 1–2 icy spear · Chill -2 MOV'},
      {id:'zephyr_blade', name:'Zephyr Blade', kind:'sword', isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',     tag:'+15% Dodge & light counter stance'}
    ]},
-  {id:'garrick',name:'Garrick',cls:'Knight',         icon:'⛨', weapon:'sword',     hp:34, atk:8,  def:8, move:3, range:1, heal:0,  fly:false, horse:false,
+  {id:'garrick',name:'Garrick',cls:'The Trident · Guardian',     icon:'⛨', weapon:'sword',     hp:34, atk:8,  def:8, move:3, range:1, heal:0,  fly:false, horse:false,
    c:'#3d474d', trim:'#e5b85c', hair:'#2a2320', skin:'#dca884', eye:'#c48a3b', style:'bulwark',   cape:'#8f2c28',
-   skill:{id:'aegis_bulwark', name:'Aegis Bulwark', desc:'Reduces incoming ranged & magic damage by 3.'},
+   skill:{id:'aegis_bulwark', name:'Aegis Bulwark', desc:'-3 ranged/magic DMG · Battle Proc: Aegis Shield halves DMG.'},
    loadout:[
      {id:'sunbreaker',  name:'Sunbreaker',  kind:'sword', isSpell:false, atkMod:1,  defMod:1,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'weaken', tag:'+1 ATK/+1 DEF · Weakens foe -3 ATK'},
      {id:'siege_flail', name:'Siege Flail', kind:'axe',   isSpell:false, atkMod:3,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',       effect:'pierce', tag:'+3 ATK · Armor-Piercing (50% DEF)'},
-     {id:'shield_throw',name:'Shield Throw',kind:'lance', isSpell:false, atkMod:-2, defMod:2,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe',   effect:null,     tag:'RNG 1–2 spinning shield · +2 DEF'}
+     {id:'shield_throw',name:'Aegis Throw', kind:'lance', isSpell:false, atkMod:-2, defMod:2,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe',   effect:null,     tag:'RNG 1–2 spinning shield · +2 DEF'}
    ]},
-  {id:'talia',  name:'Talia',  cls:'Archer',         icon:'➶', weapon:'bow',       hp:22, atk:9,  def:2, move:5, range:2, heal:0,  fly:false, horse:false,
+  {id:'talia',  name:'Talia',  cls:'The Calamity · Bow Knight',  icon:'➶', weapon:'bow',       hp:22, atk:9,  def:2, move:5, range:2, heal:0,  fly:false, horse:false,
    c:'#377c7e', trim:'#edc468', hair:'#261d1b', skin:'#cf956d', eye:'#d99b38', style:'nomad',     cape:'#c78c38',
-   skill:{id:'deadeye', name:'Deadeye Focus', desc:'Ignores forest dodge (100% hit) & +6° ruby crit.'},
+   skill:{id:'deadeye', name:'Deadeye Focus', desc:'Ignores cover · Battle Proc: Deadeye (100% Hit +45% DMG).'},
    loadout:[
      {id:'gale_bow',    name:'Gale Bow',    kind:'bow',   isSpell:false, atkMod:0,  defMod:0, movMod:1, minRange:2, range:2, heal:0, fx:'arrow', effect:null,     tag:'Nomad bow (+1 MOV · 6-tile stride)'},
      {id:'venom_arrow', name:'Venom Arrow', kind:'bow',   isSpell:false, atkMod:-1, defMod:0, movMod:0, minRange:2, range:3, heal:0, fx:'arrow', effect:'poison', tag:'RNG 2–3 · Inflicts Poison (-3 HP/t)'},
      {id:'cinder_shot', name:'Cinder Shot', kind:'bow',   isSpell:false, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'fire',  effect:'burn',   tag:'RNG 1–2 flame arrow · Burn (-3 HP/t)'}
    ]},
-  {id:'soren',  name:'Soren',  cls:'Mage',           icon:'✵', weapon:'bolt tome', hp:21, atk:10, def:2, move:4, range:2, heal:0,  fly:false, horse:false,
+  {id:'soren',  name:'Soren',  cls:'High Savant · Time Mage',    icon:'✵', weapon:'bolt tome', hp:21, atk:10, def:2, move:4, range:2, heal:0,  fly:false, horse:false,
    c:'#3f7058', trim:'#e8ca74', hair:'#d9e3df', skin:'#f2cdb6', eye:'#3e8c68', style:'sage',      cape:'#244536',
-   skill:{id:'tempest_mastery', name:'Tempest Mastery', desc:'+3 ATK against foes with any status effect.'},
+   skill:{id:'tempest_mastery', name:'Tempest Mastery', desc:'+3 ATK vs debuffed · Battle Proc: Arcane Tempest (+45% DMG).'},
    loadout:[
-     {id:'gale_cyclone', name:'Gale Cyclone', kind:'ice tome',  isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'wave',      effect:'knockback', tag:'Wind vortex · Knocks foe back 1 tile'},
-     {id:'tempest_bolt', name:'Tempest Bolt', kind:'bolt tome', isSpell:true, atkMod:-1, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'lightning', effect:'chain',     tag:'RNG 3 lightning · Chains 4 DMG'},
-     {id:'glacier_spike',name:'Glacier Spike',kind:'ice tome',  isSpell:true, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',     effect:'chill',     tag:'+1 ATK · Freezes foe (-2 MOV)'}
+     {id:'gale_cyclone', name:'Aeroga',      kind:'ice tome',  isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'wave',      effect:'knockback', tag:'Wind vortex · Knocks foe back 1 tile'},
+     {id:'tempest_bolt', name:'Comet Bolt',  kind:'bolt tome', isSpell:true, atkMod:-1, defMod:0, movMod:0, minRange:1, range:3, heal:0, fx:'lightning', effect:'chain',     tag:'RNG 3 lightning · Chains 4 DMG'},
+     {id:'glacier_spike',name:'Stasis Frost',kind:'ice tome',  isSpell:true, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'frost',     effect:'chill',     tag:'+1 ATK · Freezes foe (-2 MOV)'}
    ]},
-  {id:'kaede',  name:'Kaede',  cls:'Myrmidon',       icon:'☾', weapon:'sword',     hp:23, atk:9,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
+  {id:'kaede',  name:'Kaede',  cls:'The Apsara · Sword Master',  icon:'☾', weapon:'sword',     hp:23, atk:9,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
    c:'#45537a', trim:'#f0e6d2', hair:'#dfe6f2', skin:'#f7d6c2', eye:'#6986c4', style:'ronin',     cape:'#2b334d',
-   skill:{id:'lunar_tempo', name:'Lunar Tempo', desc:'Judgement Ring sweeps 25°/s slower & +10° wider.'},
+   skill:{id:'lunar_tempo', name:'Lunar Tempo', desc:'Calmer Ring · Battle Proc: Lunar Eclipse ignores 55% DEF.'},
    loadout:[
-     {id:'crescent_edge', name:'Crescent Edge', kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',  tag:'Moonlit katana (+15% Dodge)'},
-     {id:'bloodmoon',     name:'Bloodmoon',     kind:'sword', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'drain',  tag:'+2 ATK · Drains 50% DMG as HP'},
+     {id:'crescent_edge', name:'Masamune',      kind:'sword', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',  tag:'Moonlit katana (+15% Dodge)'},
+     {id:'bloodmoon',     name:'Muramasa',      kind:'sword', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'drain',  tag:'+2 ATK · Drains 50% DMG as HP'},
      {id:'moon_shuriken', name:'Moon Shuriken', kind:'sword', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_knife', effect:'sunder', tag:'RNG 1–2 star blades · Sunder -2 DEF'}
    ]},
-  {id:'torin',  name:'Torin',  cls:'Fighter',        icon:'⚒', weapon:'axe',       hp:33, atk:11, def:2, move:4, range:1, heal:0,  fly:false, horse:false,
+  {id:'torin',  name:'Torin',  cls:'The Eternal · Battlemaster', icon:'⚒', weapon:'axe',       hp:33, atk:11, def:2, move:4, range:1, heal:0,  fly:false, horse:false,
    c:'#8c4b32', trim:'#e0b972', hair:'#b84828', skin:'#e8b590', eye:'#8f3b1e', style:'berserker', cape:'#5e3c28',
-   skill:{id:'bloodrage', name:'Bloodrage', desc:'+3 ATK whenever his HP is at or below 60%.'},
+   skill:{id:'bloodrage', name:'Bloodrage', desc:'+3 ATK below 60% HP · Battle Proc: Vengeance (+45% DMG).'},
    loadout:[
      {id:'reaver_axe',   name:'Reaver Axe',   kind:'axe', isSpell:false, atkMod:0,  defMod:0,  movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:'crit_edge', tag:'Savage axe (+8° red crit · 1.8×)'},
      {id:'earthshaker',  name:'Earthshaker',  kind:'axe', isSpell:false, atkMod:2,  defMod:-1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',     effect:'chain',     tag:'+2 ATK · Shockwave chains 4 DMG'},
      {id:'francisca',    name:'Francisca',    kind:'axe', isSpell:false, atkMod:-2, defMod:0,  movMod:0, minRange:1, range:2, heal:0, fx:'thrown_axe', effect:null,        tag:'Heavy thrown axe (RNG 1–2)'}
    ]},
-  {id:'lyra',   name:'Lyra',   cls:'Cleric',         icon:'✧', weapon:'staff',     hp:22, atk:9,  def:2, move:4, range:2, heal:13, fly:false, horse:false,
+  {id:'lyra',   name:'Lyra',   cls:'Summoner · Bishop',          icon:'✧', weapon:'staff',     hp:22, atk:9,  def:2, move:4, range:2, heal:13, fly:false, horse:false,
    c:'#4a5280', trim:'#f5d67f', hair:'#f0d99c', skin:'#f7d6c0', eye:'#c49a3f', style:'oracle',    cape:'#2c3254',
-   skill:{id:'astral_chorus', name:'Astral Chorus', desc:'Healing or defeating a foe restores +4 HP to nearby allies.'},
+   skill:{id:'astral_chorus', name:'Astral Chorus', desc:'AOE heal +4 HP · Battle Proc: Starlight Chorus (+35% DMG & +3 Rally).'},
    loadout:[
-     {id:'starlight_mend',name:'Starlight Mend',kind:'staff',     isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:13, healRange:2, fx:'holy',  effect:null,     tag:'Ranged Heal! Restores 13 HP at RNG 1–2'},
-     {id:'astral_ray',    name:'Astral Ray',    kind:'holy tome', isSpell:true, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy',  effect:'sunder', tag:'Starlight beam (ATK 10 · Sunder -2 DEF)'},
-     {id:'soul_tether',   name:'Soul Tether',   kind:'dark tome', isSpell:true, atkMod:-1, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'drain', effect:'drain',  tag:'Astral siphon · Drains 50% DMG as HP'}
+     {id:'starlight_mend',name:'Esuna Mend',   kind:'staff',     isSpell:true, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:13, healRange:2, fx:'holy',  effect:null,     tag:'Ranged Heal! Restores 13 HP at RNG 1–2'},
+     {id:'astral_ray',    name:'Ruin Starlight',kind:'holy tome',isSpell:true, atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'holy',  effect:'sunder', tag:'Starlight beam (ATK 10 · Sunder -2 DEF)'},
+     {id:'soul_tether',   name:'Eidolon Tether',kind:'dark tome',isSpell:true, atkMod:-1, defMod:0, movMod:0, minRange:1, range:2, heal:0,  healRange:1, fx:'drain', effect:'drain',  tag:'Astral siphon · Drains 50% DMG as HP'}
+   ]},
+
+  /* --- 4 MIXED-IN NEW FORTUNE'S WEAVE × FINAL FANTASY HEROES (24 PLAYABLE!) --- */
+  {id:'nyra',   name:'Nyra',   cls:'Summoner · Dragonkin',       icon:'❖', weapon:'fire tome', hp:28, atk:10, def:4, move:5, range:2, heal:0,  fly:false, horse:false,
+   c:'#2e7862', trim:'#f5cf6e', hair:'#9ef0c8', skin:'#f7d9c4', eye:'#d97b29', style:'dragonkin', cape:'#1e5446',
+   skill:{id:'dragon_fang', name:'Dragon Fang', desc:'Battle Proc: Draconic surge deals +45% DMG & scorches with Burn!'},
+   loadout:[
+     {id:'flame_breath', name:'Bahamut Breath',kind:'fire tome', isSpell:true,  atkMod:1,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'fire',  effect:'burn',  tag:'Dragonstone breath (RNG 1–2 · Burn)'},
+     {id:'frost_breath', name:'Shiva Breath',  kind:'ice tome',  isSpell:true,  atkMod:0,  defMod:1, movMod:0, minRange:1, range:2, heal:0, fx:'frost', effect:'chill', tag:'Glacial breath (+1 DEF · Chill -2 MOV)'},
+     {id:'dragon_claw',  name:'Dragon Claw',   kind:'sword',     isSpell:false, atkMod:2,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:'pierce',tag:'Melee draconic slash · Pierces 50% DEF'}
+   ]},
+  {id:'kenji',  name:'Kenji',  cls:'The Godhand · War Monk',     icon:'✹', weapon:'axe',       hp:29, atk:9,  def:4, move:5, range:1, heal:0,  fly:false, horse:false,
+   c:'#c4682b', trim:'#f5d882', hair:'#292220', skin:'#ebc09e', eye:'#b84c1d', style:'monk',      cape:'#8f381c',
+   skill:{id:'sol_strike', name:'Solar Fist', desc:'Battle Proc: Radiant blow deals +25% DMG & heals 50% of DMG dealt!'},
+   loadout:[
+     {id:'iron_gauntlet',name:'Kaiser Cestus', kind:'axe',       isSpell:false, atkMod:1,  defMod:1, movMod:0, minRange:1, range:1, heal:0, fx:'cleave',effect:'knockback',tag:'Martial strike (+1 ATK/+1 DEF · Push)'},
+     {id:'bo_staff',     name:'Sun Bo-Staff',  kind:'lance',     isSpell:false, atkMod:0,  defMod:0, movMod:1, minRange:1, range:1, heal:0, fx:'thrust',effect:'evade',    tag:'Agile staff (+1 MOV · +15% Dodge)'},
+     {id:'chi_wave',     name:'Aurablast',     kind:'holy tome', isSpell:true,  atkMod:-1, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'holy',  effect:'sunder',   tag:'Radiant ki blast (RNG 1–2 · Sunder)'}
+   ]},
+  {id:'linnea', name:'Linnea', cls:'Dancer · Spellblade',        icon:'♪', weapon:'sword',     hp:22, atk:9,  def:2, move:5, range:1, heal:0,  fly:false, horse:false,
+   c:'#2b8799', trim:'#ffe28a', hair:'#8ce0eb', skin:'#f8d9c4', eye:'#25738c', style:'dancer',    cape:'#1b5c6e',
+   skill:{id:'luna_dance', name:'Luna Waltz', desc:'Battle Proc: Graceful flourish ignores 60% DEF & deals +25% DMG!'},
+   loadout:[
+     {id:'dance_rapier', name:'Ribbon Foil',   kind:'sword',     isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',        effect:'evade',  tag:'Fluid foil (+15% Dodge · swift chain)'},
+     {id:'moon_chakram', name:'Sun Chakram',   kind:'sword',     isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'thrown_knife', effect:'crit_edge',tag:'Thrown chakram (RNG 1–2 · +8° Crit)'},
+     {id:'chorus_flute', name:'Chorus Flute',  kind:'staff',     isSpell:true,  atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:10, healRange:2, fx:'holy', effect:null, tag:'Song of Renewal (Heals 10 HP · RNG 1–2)'}
+   ]},
+  {id:'corvus', name:'Corvus', cls:'Dark Knight · Charioteer',   icon:'♛', weapon:'sword',     hp:28, atk:10, def:5, move:6, range:1, heal:0,  fly:false, horse:true, mount:'#26212e',
+   c:'#4b3469', trim:'#d9dce8', hair:'#d4d8e6', skin:'#ebd3c5', eye:'#9e5ce6', style:'darkknight',cape:'#291a3d',
+   skill:{id:'ignis_blade', name:'Ignis', desc:'Battle Proc: Channels armor into magic (+50% DEF added to DMG)!'},
+   loadout:[
+     {id:'runic_blade',  name:'Runic Claymore',kind:'sword',     isSpell:false, atkMod:1,  defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash',     effect:'sunder', tag:'Heavy dark blade (+1 ATK · Sunder)'},
+     {id:'thoron_tome',  name:'Ultima Bolt',   kind:'bolt tome', isSpell:true,  atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'lightning', effect:'chain',  tag:'Arcane lightning (RNG 1–2 · Chain)'},
+     {id:'abyss_lance',  name:'Dark Javelin',  kind:'lance',     isSpell:false, atkMod:0,  defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'thrown_spear',effect:'weaken',tag:'Cursed javelin (RNG 1–2 · Weaken)'}
    ]}
 ];
 
+const SUMMON_DEFS = [
+  {id:'ifrit',   name:'Ifrit',   title:'Hellfire Sovereign', icon:'🔥', col:'#ff6e2e', dmg:11, heal:0,  status:'burn',   desc:'Unleashes Hellfire across the field — 11 AoE DMG + Burn (2t) to all foes!'},
+  {id:'shiva',   name:'Shiva',   title:'Diamond Empress',    icon:'❄', col:'#6ce0ff', dmg:9,  heal:0,  status:'chill',  desc:'Crystalline Diamond Dust — 9 AoE DMG + Chill (-2 MOV) to all foes!'},
+  {id:'ramuh',   name:'Ramuh',   title:'Judgment Sovereign', icon:'⚡', col:'#ffe45c', dmg:10, heal:0,  status:'sunder', desc:'Judgment Bolt — 10 AoE DMG + Sunder (-2 DEF) to all foes!'},
+  {id:'phoenix', name:'Phoenix', title:'Rebirth Flame',      icon:'✦', col:'#ff9b54', dmg:7,  heal:12, status:'burn',   desc:'Flames of Rebirth — 7 AoE DMG to all foes & restores +12 HP to every ally!'}
+];
+
 const ENEMY_DEFS = [
-  {id:'bandit',   name:'Bandit',        cls:'Outlaw',        icon:'⚔', weapon:'sword',     hp:20, atk:7,  def:2, move:4, range:1, heal:0, fly:false, horse:false,
-   c:'#a64840', trim:'#d4a26a', hair:'#402a22', skin:'#e3b392', eye:'#8c2d25', style:'bandit',   cape:'#6e2d28',
+  {id:'bandit',      name:'Brigand',       cls:'Brigand · Rogue',        icon:'⚔', weapon:'sword',     hp:20, atk:7,  def:2, move:4, range:1, heal:0, fly:false, horse:false,
+   c:'#a64840', trim:'#d4a26a', hair:'#402a22', skin:'#e3b392', eye:'#8c2d25', style:'bandit',      cape:'#6e2d28',
    loadout:[{id:'scimitar', name:'Jagged Scimitar', kind:'sword', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:null, tag:'Fast outlaw blade'}]},
-  {id:'brute',    name:'Brute',         cls:'Raider',        icon:'⚒', weapon:'axe',       hp:28, atk:9,  def:3, move:3, range:1, heal:0, fly:false, horse:false,
-   c:'#824b36', trim:'#c79a56', hair:'#2c211d', skin:'#d9a482', eye:'#7d3820', style:'brute',    cape:'#543225',
+  {id:'brute',       name:'Gladiator',     cls:'Gladiator · Berserker',  icon:'⚒', weapon:'axe',       hp:28, atk:9,  def:3, move:3, range:1, heal:0, fly:false, horse:false,
+   c:'#824b36', trim:'#c79a56', hair:'#2c211d', skin:'#d9a482', eye:'#7d3820', style:'brute',       cape:'#543225',
    loadout:[{id:'war_cleaver', name:'Spiked Cleaver', kind:'axe', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'cleave', effect:null, tag:'Heavy cleaving axe'}]},
-  {id:'hexer',    name:'Hexer',         cls:'Cultist',       icon:'☾', weapon:'dark tome', hp:19, atk:9,  def:1, move:4, range:2, heal:0, fly:false, horse:false,
-   c:'#6e496e', trim:'#d4a459', hair:'#332638', skin:'#dfc3ba', eye:'#c45656', style:'hexer',    cape:'#3d2740',
+  {id:'hexer',       name:'Ovate Hexer',   cls:'Ovate · Black Mage',     icon:'☾', weapon:'dark tome', hp:19, atk:9,  def:1, move:4, range:2, heal:0, fly:false, horse:false,
+   c:'#6e496e', trim:'#d4a459', hair:'#332638', skin:'#dfc3ba', eye:'#c45656', style:'hexer',       cape:'#3d2740',
    loadout:[{id:'hex_bolt', name:'Blight Hex', kind:'dark tome', isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'dark', effect:'sunder', tag:'Dark curse · Sunders -2 DEF'}]},
-  {id:'lancer',   name:'Dread Lancer',  cls:'Dark Rider',    icon:'♞', weapon:'lance',     hp:24, atk:8,  def:3, move:5, range:1, heal:0, fly:false, horse:true, mount:'#382d33',
-   c:'#6b242c', trim:'#c9a25e', hair:'#2a232b', skin:'#e3c4b3', eye:'#b83935', style:'cavalier', cape:'#401820',
+  {id:'lancer',      name:'Ornius Lancer', cls:'Ornius Rider · Cavalier',icon:'♞', weapon:'lance',     hp:24, atk:8,  def:3, move:5, range:1, heal:0, fly:false, horse:true, mount:'#382d33',
+   c:'#6b242c', trim:'#c9a25e', hair:'#2a232b', skin:'#e3c4b3', eye:'#b83935', style:'cavalier',    cape:'#401820',
    skill:{id:'vanguard', name:'Dread Charge', desc:'+2 ATK after moving 3+ tiles.'},
    loadout:[{id:'grim_lance', name:'Grim Lance', kind:'lance', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:null, tag:'Mounted armor thrust'}]},
-  {id:'marksman', name:'Shadow Archer', cls:'Marksman',      icon:'➶', weapon:'bow',       hp:19, atk:8,  def:2, move:4, range:2, heal:0, fly:false, horse:false,
-   c:'#4a5943', trim:'#c9a86b', hair:'#2c2824', skin:'#e0bc9e', eye:'#b55e33', style:'archer',   cape:'#2f3b2b',
+  {id:'marksman',    name:'Sniper Hunter', cls:'Sniper · Hunter',        icon:'➶', weapon:'bow',       hp:19, atk:8,  def:2, move:4, range:2, heal:0, fly:false, horse:false,
+   c:'#4a5943', trim:'#c9a86b', hair:'#2c2824', skin:'#e0bc9e', eye:'#b55e33', style:'archer',      cape:'#2f3b2b',
    skill:{id:'hawkeye', name:'Ambush Shot', desc:'+2 ATK when attacking from RNG 2.'},
    loadout:[{id:'venom_bow', name:'Venom Bow', kind:'bow', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:2, range:2, heal:0, fx:'arrow', effect:'poison', tag:'Ranged bow · Poisons target'}]},
-  {id:'reaver',   name:'Wyvern Reaver', cls:'Sky Raider',    icon:'❖', weapon:'axe',       hp:25, atk:9,  def:4, move:5, range:1, heal:0, fly:true,  horse:false, mount:'#3a2d36',
-   c:'#592d3d', trim:'#d4a862', hair:'#2b1e24', skin:'#dbb396', eye:'#d6453a', style:'wyvern',   cape:'#361b26',
+  {id:'reaver',      name:'Wing Dragoon',  cls:'Wing Soldier · Dragoon', icon:'❖', weapon:'axe',       hp:25, atk:9,  def:4, move:5, range:1, heal:0, fly:true,  horse:false, mount:'#3a2d36',
+   c:'#592d3d', trim:'#d4a862', hair:'#2b1e24', skin:'#dbb396', eye:'#d6453a', style:'wyvern',      cape:'#361b26',
    skill:{id:'wyvern_scale', name:'Drake Scales', desc:'-2 DMG taken from adjacent melee strikes.'},
    loadout:[{id:'sky_axe', name:'Talon Axe', kind:'axe', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'cleave', effect:null, tag:'Aerial diving axe'}]},
-  {id:'bastion',  name:'Iron Bastion',  cls:'Dread Guard',   icon:'⛨', weapon:'sword',     hp:30, atk:7,  def:6, move:3, range:1, heal:0, fly:false, horse:false,
-   c:'#424b57', trim:'#c9a25e', hair:'#2c3038', skin:'#d9b69a', eye:'#b55245', style:'bulwark',  cape:'#2d323b',
+  {id:'bastion',     name:'Iron Sentinel', cls:'Armored Knight · Tank',  icon:'⛨', weapon:'sword',     hp:30, atk:7,  def:6, move:3, range:1, heal:0, fly:false, horse:false,
+   c:'#424b57', trim:'#c9a25e', hair:'#2c3038', skin:'#d9b69a', eye:'#b55245', style:'bulwark',     cape:'#2d323b',
    skill:{id:'aegis_bulwark', name:'Iron Ward', desc:'-3 DMG taken from ranged & magic attacks.'},
-   loadout:[{id:'tower_blade', name:'Bastion Blade', kind:'sword', isSpell:false, atkMod:0, defMod:1, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:null, tag:'Shielded vanguard blade'}]}
+   loadout:[{id:'tower_blade', name:'Bastion Blade', kind:'sword', isSpell:false, atkMod:0, defMod:1, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:null, tag:'Shielded vanguard blade'}]},
+
+  /* --- 4 NEW MIXED-IN ENEMY ARCHETYPES (11 DYNAMIC ENEMY TYPES!) --- */
+  {id:'assassin',    name:'Nightblade',    cls:'Shadow Seeker · Ninja',  icon:'✦', weapon:'sword',     hp:20, atk:9,  def:2, move:5, range:1, heal:0, fly:false, horse:false,
+   c:'#2d2c3b', trim:'#c24d68', hair:'#1b1a24', skin:'#e0c4b6', eye:'#ff4d73', style:'assassin',    cape:'#1e1b29',
+   skill:{id:'shadowstep', name:'Shadow Strike', desc:'Battle Proc: Lethal ambush deals +35% DMG & Poisons!'},
+   loadout:[{id:'night_dirk', name:'Duskfang', kind:'sword', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'slash', effect:'evade', tag:'Elusive assassin blade (+15% Dodge)'}]},
+  {id:'arbalest',    name:'Iron Arbalest', cls:'Machinist · Sniper',     icon:'⌖', weapon:'bow',       hp:24, atk:9,  def:4, move:3, range:3, heal:0, fly:false, horse:false,
+   c:'#545a66', trim:'#d9a452', hair:'#302c2a', skin:'#dec0a4', eye:'#c47835', style:'knight',      cape:'#3a3f4a',
+   skill:{id:'heavy_swing', name:'Siege Bolt', desc:'Battle Proc: Heavy bolt pierces 50% DEF!'},
+   loadout:[{id:'heavy_xbow', name:'Siege Crossbow', kind:'bow', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:2, range:3, heal:0, fx:'arrow', effect:'pierce', tag:'Armored crossbow (RNG 2–3 · Pierce)'}]},
+  {id:'necromancer', name:'Bone Weaver',   cls:'Druid · Necromancer',    icon:'☠', weapon:'dark tome', hp:22, atk:10, def:2, move:4, range:2, heal:0, fly:false, horse:false,
+   c:'#2c3d3b', trim:'#b8e0cc', hair:'#d9e3df', skin:'#cfd9d4', eye:'#54f0b8', style:'necromancer', cape:'#1b2625',
+   skill:{id:'hexmaster', name:'Soul Siphon', desc:'Battle Proc: Drains 50% DMG & weakens target!'},
+   loadout:[{id:'soul_reap', name:'Soul Reap', kind:'dark tome', isSpell:true, atkMod:0, defMod:0, movMod:0, minRange:1, range:2, heal:0, fx:'drain', effect:'drain', tag:'Necrotic drain · Heals 50% of DMG'}]},
+  {id:'griffin',     name:'Storm Griffin', cls:'Caladrius · Sky Knight', icon:'✧', weapon:'lance',     hp:24, atk:9,  def:3, move:6, range:1, heal:0, fly:true,  horse:false, mount:'#d4c3a1',
+   c:'#7a4f2d', trim:'#f2cf78', hair:'#422c1c', skin:'#e8c2a0', eye:'#e6a832', style:'valkyrie',    cape:'#59341b',
+   skill:{id:'sky_grace', name:'Gale Dive', desc:'Battle Proc: Aerial surge +30% DMG & Knockback!'},
+   loadout:[{id:'talon_lance', name:'Talon Lance', kind:'lance', isSpell:false, atkMod:0, defMod:0, movMod:0, minRange:1, range:1, heal:0, fx:'thrust', effect:'knockback', tag:'High-speed griffin lance · Push'}]}
 ];
+
+/* Battle Skill Activation Registry — every hero & skilled enemy/boss can proc a dramatic Fire Emblem cut-in + radiant glow! */
+const SKILL_PROCS = {
+  tactician:      {phase:'attack', chance:0.34, col:'#ffd86b', banner:'ROYAL AETHER · +35% DMG & HEAL!',    dmgMult:1.35, lifesteal:0.35},
+  quickdraw:      {phase:'both',   chance:0.34, col:'#ff6e7f', banner:'ASTRA FLASH · +40% CRIT SURGE!',     dmgMult:1.40, dmgReduce:0.38, defBanner:'PARRY FLASH · -38% DMG!'},
+  iron_wall:      {phase:'defend', chance:0.42, col:'#9ec5e6', banner:'PAVISE WALL · HALVES DAMAGE!',       dmgReduce:0.50},
+  hawkeye:        {phase:'attack', chance:0.36, col:'#9ef08a', banner:'HAWKEYE SHOT · 100% HIT +35% DMG!',  dmgMult:1.35, guaranteedHit:true},
+  pyromancer:     {phase:'attack', chance:0.36, col:'#ff873d', banner:'INFERNO FLARE · +40% DMG & BURN!',   dmgMult:1.40, statusEffect:'burn'},
+  vanguard:       {phase:'attack', chance:0.36, col:'#7ef2a6', banner:'VANGUARD LUNA · PIERCES 50% DEF!',   dmgMult:1.25, piercePct:0.50},
+  sky_grace:      {phase:'both',   chance:0.34, col:'#94d8ff', banner:'GALE DIVE · +30% DMG & PUSH!',       dmgMult:1.30, dmgReduce:0.40, defBanner:'SKYWARD EVADE · -40% DMG!'},
+  merciful:       {phase:'both',   chance:0.38, col:'#fff0a6', banner:'RADIANT SMITE · +35% DMG & WEAKEN!', dmgMult:1.35, statusEffect:'weaken', dmgReduce:0.40, defBanner:'MIRACLE WARD · -40% DMG!'},
+  heavy_swing:    {phase:'attack', chance:0.36, col:'#ffb85c', banner:'COLOSSUS · +45% CRUSHING DMG!',      dmgMult:1.45},
+  hexmaster:      {phase:'attack', chance:0.36, col:'#c97dff', banner:'ABYSSAL HEX · +30% DMG & DRAIN!',    dmgMult:1.30, lifesteal:0.45, statusEffect:'sunder'},
+  shadowstep:     {phase:'attack', chance:0.38, col:'#6ef2c4', banner:'LETHAL SHADOW · +40% DMG & POISON!', dmgMult:1.40, statusEffect:'poison'},
+  wyvern_scale:   {phase:'defend', chance:0.42, col:'#f2a65a', banner:'DRAKE SCALES · -45% INCOMING DMG!',  dmgReduce:0.45},
+  swift_relief:   {phase:'both',   chance:0.36, col:'#ffd4b8', banner:'SERAPH GRACE · +30% DMG & HEAL!',    dmgMult:1.30, lifesteal:0.45, dmgReduce:0.38, defBanner:'BLESSED WARD · -38% DMG!'},
+  gale_surge:     {phase:'attack', chance:0.36, col:'#8ce2ff', banner:'TEMPEST SURGE · +35% DMG & CHILL!',  dmgMult:1.35, statusEffect:'chill'},
+  aegis_bulwark:  {phase:'defend', chance:0.44, col:'#ffe082', banner:'AEGIS SHIELD · HALVES DAMAGE!',      dmgReduce:0.50},
+  deadeye:        {phase:'attack', chance:0.38, col:'#ffe670', banner:'DEADEYE · 100% HIT +45% DMG!',       dmgMult:1.45, guaranteedHit:true},
+  tempest_mastery:{phase:'attack', chance:0.36, col:'#7ef5c4', banner:'ARCANE TEMPEST · +45% SPELL SURGE!', dmgMult:1.45},
+  lunar_tempo:    {phase:'attack', chance:0.38, col:'#a8c4ff', banner:'LUNAR ECLIPSE · IGNORES 55% DEF!',   dmgMult:1.30, piercePct:0.55},
+  bloodrage:      {phase:'attack', chance:0.38, col:'#ff5c47', banner:'VENGEANCE · +45% SAVAGE DMG!',       dmgMult:1.45},
+  astral_chorus:  {phase:'attack', chance:0.36, col:'#ffe58f', banner:'STARLIGHT CHORUS · +35% DMG & HEAL!',dmgMult:1.35, rallyHeal:3},
+  dragon_fang:    {phase:'attack', chance:0.40, col:'#68f5b8', banner:'DRAGON FANG · +45% DMG & BURN!',     dmgMult:1.45, statusEffect:'burn'},
+  sol_strike:     {phase:'attack', chance:0.40, col:'#ffbe54', banner:'SOLAR FIST · +25% DMG & 50% HEAL!',  dmgMult:1.25, lifesteal:0.50},
+  luna_dance:     {phase:'attack', chance:0.40, col:'#7ceeff', banner:'LUNA WALTZ · IGNORES 60% DEF!',      dmgMult:1.25, piercePct:0.60},
+  ignis_blade:    {phase:'attack', chance:0.40, col:'#b980ff', banner:'IGNIS · ADDS +50% DEF AS DMG!',      dmgMult:1.20, bonusDefRatio:0.50}
+};
 
 const ENEMY_AFFIXES = [
   {id:'frenzied',   name:'Frenzied',   tag:'+2 ATK, -1 DEF',       atkMod:2, defMod:-1, hpMod:0, movMod:0, effect:null,    aura:'#ff6e4a'},
@@ -1342,7 +1615,7 @@ const BOSS_AFFIXES = [
 const MAP_THEMES = [
   {
     id:'meadow', name:'Emerald Riverlands', subtitle:'River Crossing', layout:'river_crossing', bossId:'boss_garen',
-    enemyPool:['bandit','brute','lancer','marksman','hexer'],
+    enemyPool:['bandit','brute','lancer','marksman','assassin','griffin'],
     mapBg:['#365661','#537773','#253532','#121918'], sunGlow:'rgba(248,224,166,0.14)',
     plainCols:['#b7c98f','#aec186'], forestCol:'#688c62', waterCols:['#5ea6b3','#5399a8'], mountainCol:'#9b9a82', isLava:false,
     sideColors:{plain:['#6c7651','#4d573d'], forest:['#4b6144','#334532'], water:['#36606b','#254752'], mountain:['#6c6c5b','#4d4f43']},
@@ -1353,7 +1626,7 @@ const MAP_THEMES = [
   },
   {
     id:'canyon', name:'Shattered Canyon', subtitle:'Twin Ravine', layout:'twin_ravine', bossId:'boss_korvus',
-    enemyPool:['brute','bastion','marksman','bandit','reaver'],
+    enemyPool:['brute','bastion','arbalest','bandit','reaver','griffin'],
     mapBg:['#694338','#9e6549','#3b2720','#1a1210'], sunGlow:'rgba(255,196,132,0.18)',
     plainCols:['#cfa172','#c49668'], forestCol:'#8a7e4a', waterCols:['#4f8c96','#427a85'], mountainCol:'#a6694e', isLava:false,
     sideColors:{plain:['#8c5e3f','#6b442c'], forest:['#635a35','#474024'], water:['#345b63','#23424a'], mountain:['#7d4834','#593022']},
@@ -1364,7 +1637,7 @@ const MAP_THEMES = [
   },
   {
     id:'frost', name:'Glacial Basin', subtitle:'Frozen Pass', layout:'glacial_basin', bossId:'boss_morwen',
-    enemyPool:['hexer','bastion','lancer','marksman','reaver'],
+    enemyPool:['hexer','necromancer','bastion','lancer','arbalest','griffin'],
     mapBg:['#2a4459','#4f758f','#213242','#101821'], sunGlow:'rgba(204,238,255,0.18)',
     plainCols:['#cedee8','#c0d3df'], forestCol:'#7a9eb0', waterCols:['#63b0d4','#519ec4'], mountainCol:'#a7bcc9', isLava:false,
     sideColors:{plain:['#7c98ad','#5c778c'], forest:['#4f6f80','#395363'], water:['#346785','#244c66'], mountain:['#6a8091','#4c6070']},
@@ -1375,7 +1648,7 @@ const MAP_THEMES = [
   },
   {
     id:'ruins', name:'Sunken Citadel', subtitle:'Flooded Causeway', layout:'sunken_citadel', bossId:'boss_nyx',
-    enemyPool:['hexer','reaver','bastion','bandit','marksman'],
+    enemyPool:['necromancer','assassin','hexer','reaver','bastion','marksman'],
     mapBg:['#253042','#3d4f63','#1c2530','#0d1218'], sunGlow:'rgba(168,224,208,0.14)',
     plainCols:['#8fa399','#82968d'], forestCol:'#4f756a', waterCols:['#3b7882','#316873'], mountainCol:'#6d7a82', isLava:false,
     sideColors:{plain:['#566963','#3d4d49'], forest:['#35524b','#243b36'], water:['#224a52','#17363d'], mountain:['#49555e','#333d45']},
@@ -1386,7 +1659,7 @@ const MAP_THEMES = [
   },
   {
     id:'volcanic', name:'Obsidian Caldera', subtitle:'Magma Rift', layout:'volcanic_caldera', bossId:'boss_malakor',
-    enemyPool:['brute','reaver','hexer','bastion','lancer'],
+    enemyPool:['brute','reaver','necromancer','bastion','arbalest','lancer'],
     mapBg:['#451f1c','#753022','#2b1412','#140a0a'], sunGlow:'rgba(255,134,74,0.20)',
     plainCols:['#756763','#695b58'], forestCol:'#5c473e', waterCols:['#f26d29','#d94a1c'], mountainCol:'#4a3f42', isLava:true,
     sideColors:{plain:['#4a3e3d','#332a2a'], forest:['#3d2c26','#291d1a'], water:['#a83214','#7a200c'], mountain:['#332a2e','#211b1e']},
@@ -1397,7 +1670,7 @@ const MAP_THEMES = [
   },
   {
     id:'desert', name:'Sunspire Oasis', subtitle:'Mirage Ring', layout:'oasis_ring', bossId:'boss_zafir',
-    enemyPool:['marksman','lancer','bandit','hexer','reaver'],
+    enemyPool:['marksman','assassin','lancer','griffin','hexer','arbalest'],
     mapBg:['#4d6d82','#968d68','#403424','#1c1610'], sunGlow:'rgba(255,232,148,0.22)',
     plainCols:['#e0c689','#d6bc7e'], forestCol:'#7ea365', waterCols:['#45a8b8','#3a96a6'], mountainCol:'#ba9463', isLava:false,
     sideColors:{plain:['#a38754','#7d663e'], forest:['#567346','#3e5432'], water:['#2c6f7a','#1f535c'], mountain:['#876840','#634b2c']},
@@ -1408,7 +1681,7 @@ const MAP_THEMES = [
   },
   {
     id:'autumn', name:'Crimson Stronghold', subtitle:'Highland Keep', layout:'highland_terraces', bossId:'boss_vael',
-    enemyPool:['lancer','bastion','brute','marksman','hexer'],
+    enemyPool:['lancer','arbalest','bastion','assassin','griffin','necromancer'],
     mapBg:['#543742','#8a5248','#332226','#171012'], sunGlow:'rgba(255,198,142,0.16)',
     plainCols:['#c4a876','#b89c6c'], forestCol:'#9c563b', waterCols:['#4f8094','#427082'], mountainCol:'#85746e', isLava:false,
     sideColors:{plain:['#7d6748','#5c4b34'], forest:['#6e3b29','#4f281b'], water:['#315463','#223d4a'], mountain:['#5c4e4a','#403633']},
@@ -1480,8 +1753,10 @@ const SFX = {
   crit()    { playTone(580, 0.12, 'sawtooth', 0.09, 980); playTone(160, 0.18, 'square', 0.09, 55, 0.04); },
   miss()    { playTone(340, 0.13, 'sine', 0.05, 220); },
   heal()    { playTone(523, 0.14, 'sine', 0.065); playTone(659, 0.16, 'sine', 0.065, null, 0.08); playTone(784, 0.24, 'triangle', 0.06, null, 0.16); },
-  banner()  { playTone(330, 0.18, 'triangle', 0.07); playTone(440, 0.22, 'triangle', 0.07, null, 0.09); playTone(554, 0.28, 'triangle', 0.065, null, 0.18); },
-  win()     { [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.26, 'triangle', 0.07, null, i * 0.1)); }
+  banner()    { playTone(330, 0.18, 'triangle', 0.07); playTone(440, 0.22, 'triangle', 0.07, null, 0.09); playTone(554, 0.28, 'triangle', 0.065, null, 0.18); },
+  skillProc() { playTone(587, 0.10, 'triangle', 0.09, 880); playTone(880, 0.16, 'sine', 0.085, 1318, 0.06); playTone(1175, 0.24, 'triangle', 0.075, 1568, 0.12); },
+  summon()    { [392, 494, 587, 784, 1175].forEach((f, i) => playTone(f, 0.34, i % 2 ? 'sine' : 'triangle', 0.085, f * 1.12, i * 0.07)); },
+  win()       { [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.26, 'triangle', 0.07, null, i * 0.1)); }
 };
 
 /* ============================================================================
@@ -1989,6 +2264,67 @@ function drawAwakeningHead(ctx, u, s) {
       ctx.fillStyle = '#fff5bd';
       ctx.beginPath(); ctx.arc(2.6 * s, -8 * s, 0.7 * s, 0, Math.PI * 2); ctx.arc(7.5 * s, -8 * s, 0.6 * s, 0, Math.PI * 2); ctx.fill();
       break;
+    case 'dragonkin':
+      // Sweeping emerald-gold curved Dragonkin horns + draconic forehead circlet!
+      ctx.fillStyle = grad3D(ctx, -14 * s, -30 * s, 14 * s, -15 * s, '#f2cf78', 36, -34);
+      ctx.beginPath(); ctx.moveTo(-6 * s, -17 * s); ctx.quadraticCurveTo(-18 * s, -27 * s, -10 * s, -32 * s); ctx.quadraticCurveTo(-6 * s, -24 * s, -2 * s, -19 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5 * s, -17 * s); ctx.quadraticCurveTo(17 * s, -27 * s, 11 * s, -31 * s); ctx.quadraticCurveTo(8 * s, -23 * s, 2 * s, -19 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4ef2b8';
+      ctx.beginPath(); ctx.arc(4 * s, -16.5 * s, 2.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      break;
+    case 'monk':
+      // Crimson martial headband + fluttering knot tails!
+      ctx.fillStyle = grad3D(ctx, -10 * s, -18 * s, 10 * s, -13 * s, '#d94c26', 28, -32);
+      ctx.beginPath(); ctx.roundRect(-9.8 * s, -16.8 * s, 20.6 * s, 3.8 * s, 1.5 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = trim;
+      ctx.beginPath(); ctx.arc(4 * s, -15 * s, 1.9 * s, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'dancer':
+      // Golden crescent dancer tiara + trailing translucent teal silk veil!
+      ctx.fillStyle = 'rgba(130,235,245,0.68)';
+      ctx.beginPath(); ctx.moveTo(-8 * s, -15 * s); ctx.quadraticCurveTo(-20 * s, -4 * s, -15 * s, 9 * s); ctx.quadraticCurveTo(-9 * s, 2 * s, -6 * s, -10 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = trim;
+      ctx.beginPath(); ctx.arc(3.5 * s, -18.5 * s, 3.6 * s, Math.PI * 0.1, Math.PI * 1.1, true); ctx.fill(); ctx.stroke();
+      break;
+    case 'darkknight':
+      // Sleek obsidian-violet dark knight visor helm with silver swept crest!
+      ctx.fillStyle = grad3D(ctx, -10 * s, -22 * s, 11 * s, 1 * s, '#36274a', 36, -42);
+      ctx.beginPath();
+      ctx.moveTo(-10.5 * s, -10 * s);
+      ctx.bezierCurveTo(-11.5 * s, -23 * s, 10.5 * s, -23 * s, 11.5 * s, -10 * s);
+      ctx.quadraticCurveTo(10 * s, -2 * s, 4 * s, 2 * s);
+      ctx.quadraticCurveTo(-5 * s, 2.5 * s, -10.5 * s, -2 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c48aff';
+      ctx.beginPath(); ctx.roundRect(1 * s, -10 * s, 10 * s, 2.8 * s, 1.2 * s); ctx.fill();
+      ctx.fillStyle = trim;
+      ctx.beginPath(); ctx.moveTo(-3 * s, -20 * s); ctx.quadraticCurveTo(-15 * s, -29 * s, -11 * s, -31 * s); ctx.quadraticCurveTo(-6 * s, -24 * s, 2 * s, -20 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      break;
+    case 'assassin':
+      // Midnight ninja cowl + lower face veil + sharp crimson eyes!
+      ctx.fillStyle = grad3D(ctx, -11 * s, -23 * s, 10 * s, -11 * s, '#252333', 24, -36);
+      ctx.beginPath();
+      ctx.moveTo(-10.5 * s, -11 * s);
+      ctx.bezierCurveTo(-12 * s, -23.5 * s, 10 * s, -23.5 * s, 11 * s, -12 * s);
+      ctx.quadraticCurveTo(0, -15 * s, -10.5 * s, -11 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2c293d';
+      ctx.beginPath(); ctx.roundRect(-2 * s, -5 * s, 12.2 * s, 6.2 * s, 2.2 * s); ctx.fill(); ctx.stroke();
+      break;
+    case 'necromancer':
+      // Bone-white horned skull mask + glowing emerald-cyan spirit eyes!
+      ctx.fillStyle = grad3D(ctx, -12 * s, -25 * s, 10 * s, 4 * s, '#21302f', 24, -38);
+      ctx.beginPath();
+      ctx.moveTo(-12 * s, 4 * s);
+      ctx.bezierCurveTo(-16 * s, -14 * s, -9 * s, -26 * s, 3 * s, -24 * s);
+      ctx.quadraticCurveTo(13 * s, -20 * s, 11.5 * s, -5 * s);
+      ctx.quadraticCurveTo(8 * s, 4 * s, -12 * s, 4 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e5ede9';
+      ctx.beginPath(); ctx.ellipse(4.5 * s, -8.5 * s, 5.8 * s, 6.6 * s, 0.06, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4af2bd';
+      ctx.beginPath(); ctx.arc(2.8 * s, -8.6 * s, 1.5 * s, 0, Math.PI * 2); ctx.arc(7.4 * s, -8.6 * s, 1.4 * s, 0, Math.PI * 2); ctx.fill();
+      break;
   }
 
   // Royal Crimson-Gold Crown Crest for Map Bosses!
@@ -2296,7 +2632,7 @@ function drawAnimePortrait(canvas, def, facing = 1) {
 
   // Bright painted backdrop gradient
   const bg = ctx.createLinearGradient(0, 0, 0, h);
-  if (def.team === 'enemy' || ['bandit','brute','hexer'].includes(def.id)) {
+  if (def.team === 'enemy' || ENEMY_DEFS.some(e => e.id === def.id) || BOSS_DEFS.some(b => b.id === def.id)) {
     bg.addColorStop(0, '#5a2826');
     bg.addColorStop(1, '#261314');
   } else {
@@ -2332,7 +2668,7 @@ function drawAnimePortrait(canvas, def, facing = 1) {
   ctx.fill();
 
   // Long back hair for certain heroes
-  if (['mira','celica','odette','noel','elowen','vesper','isolde','talia','kaede','lyra'].includes(def.id)) {
+  if (['mira','celica','odette','noel','elowen','vesper','isolde','talia','kaede','lyra','nyra','linnea'].includes(def.id)) {
     ctx.fillStyle = def.hair;
     ctx.beginPath();
     ctx.ellipse(cx - 2 * s, cy + 8 * s, 29 * s, 32 * s, 0, 0, Math.PI * 2);
@@ -2590,8 +2926,11 @@ function drawAnimePortrait(canvas, def, facing = 1) {
    ============================================================================ */
 let combatMode = 'ring'; // 'classic' | 'ring'
 const MAX_PARTY = 7;
-let selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel', 'kaede', 'soren'];
+let selectedHeroIds = ['alden', 'nyra', 'kenji', 'linnea', 'corvus', 'odette', 'celica'];
 let battleNum = 1;
+let summonCharge = 40; // 0..100% Summon Crystal Gauge
+let mapZoom = 1.0;
+let fieldExpanded = false;
 let biomeDeck = [];
 let activeTheme = MAP_THEMES[0];
 let activeModifier = MAP_MODIFIERS[0];
@@ -2608,6 +2947,23 @@ let gameBusy = false;
 let duelBusy = false;
 let logItems = [];
 let toastTimer = null;
+
+function addSummonCharge(delta) {
+  const prev = summonCharge;
+  summonCharge = clamp(Math.round(summonCharge + delta), 0, 100);
+  if (prev < 100 && summonCharge >= 100) {
+    toast('💎 SUMMON CRYSTAL READY! Tap Summon to call an Eidolon!');
+  }
+  const btn = $('summonBtn');
+  if (btn) {
+    btn.classList.toggle('ready', summonCharge >= 100);
+    btn.disabled = summonCharge < 100 || phase !== 'player' || gameBusy || duelBusy;
+    const pctEl = $('summonPct');
+    if (pctEl) pctEl.textContent = `${summonCharge}%`;
+    const fillEl = $('summonFill');
+    if (fillEl) fillEl.style.width = `${summonCharge}%`;
+  }
+}
 
 function rollNextBiome() {
   if (!biomeDeck.length) {
@@ -2985,10 +3341,23 @@ function generateMap() {
           tileProps[y][x] = {
             seed: ((x * 73 + y * 31 + battleNum * 13 + mapSeed) % 997) / 997,
             flowers: t === 'plain' && ((x * 13 + y * 29 + mapSeed) % 5 === 0),
+            grassTufts: t === 'plain' && ((x * 19 + y * 11 + mapSeed) % 2 === 0),
             trees: t === 'forest' ? 2 + ((x + y) % 2) : 0,
-            isBossThrone: (x === 5 && y === 1)
+            isBossThrone: (x === 5 && y === 1),
+            hasCrystal: false
           };
         }
+      }
+      // Place 1 glowing Summon Crystal Shrine on a reachable mid-battlefield tile!
+      const crystalSpots = [];
+      for (let y = 4; y <= 7; y++) {
+        for (let x = 2; x <= 8; x++) {
+          if (terrain[y][x] === 'plain' && seen.has(key(x, y))) crystalSpots.push([x, y]);
+        }
+      }
+      if (crystalSpots.length) {
+        const [cx, cy] = crystalSpots[Math.floor(Math.random() * crystalSpots.length)];
+        tileProps[cy][cx].hasCrystal = true;
       }
       return;
     }
@@ -3307,7 +3676,7 @@ function drawBattleMap(now) {
       mctx.stroke();
     }
 
-    // Animated water/lava ripples or biome wildflowers / ember flecks
+    // Animated water/lava ripples or Star Ocean 2 R swaying sunlit grass tufts & wildflowers
     if (t === 'water') {
       const wave = Math.sin(tSec * 3 + x + y) * s * 0.08;
       mctx.strokeStyle = th.isLava ? 'rgba(255,236,138,0.78)' : 'rgba(232,253,255,0.52)';
@@ -3316,11 +3685,39 @@ function drawBattleMap(now) {
       mctx.moveTo(tile.p.sx - s * 0.2 + wave, tile.p.sy - s * 0.04);
       mctx.quadraticCurveTo(tile.p.sx + wave, tile.p.sy - s * 0.1, tile.p.sx + s * 0.2 + wave, tile.p.sy - s * 0.04);
       mctx.stroke();
-    } else if (prop && prop.flowers) {
-      mctx.fillStyle = th.flowerCols[0];
-      mctx.fillRect(tile.p.sx - s * 0.14, tile.p.sy + s * 0.02, 2.2, 2.2);
-      mctx.fillStyle = th.flowerCols[1];
-      mctx.fillRect(tile.p.sx + s * 0.12, tile.p.sy - s * 0.06, 2.2, 2.2);
+    } else if (prop) {
+      if (prop.grassTufts && !th.isLava) {
+        const gsw = Math.sin(tSec * 2.4 + x * 0.9 + y * 0.7) * s * 0.05;
+        mctx.strokeStyle = shadeHex(th.plainCols[0], -22);
+        mctx.lineWidth = 1.25;
+        for (let b = -1; b <= 1; b++) {
+          const gx = tile.p.sx + b * s * 0.14;
+          const gy = tile.p.sy + (b === 0 ? -s * 0.04 : s * 0.05);
+          mctx.beginPath();
+          mctx.moveTo(gx, gy);
+          mctx.quadraticCurveTo(gx + gsw - s * 0.03, gy - s * 0.11, gx + gsw - s * 0.05, gy - s * 0.16);
+          mctx.moveTo(gx, gy);
+          mctx.quadraticCurveTo(gx + gsw + s * 0.03, gy - s * 0.12, gx + gsw + s * 0.06, gy - s * 0.15);
+          mctx.stroke();
+        }
+      }
+      if (prop.flowers) {
+        mctx.fillStyle = th.flowerCols[0];
+        mctx.fillRect(tile.p.sx - s * 0.14, tile.p.sy + s * 0.02, 2.2, 2.2);
+        mctx.fillStyle = th.flowerCols[1];
+        mctx.fillRect(tile.p.sx + s * 0.12, tile.p.sy - s * 0.06, 2.2, 2.2);
+      }
+      if (prop.hasCrystal) {
+        // Luminous cyan-gold shrine ring under the floating Summon Crystal!
+        const cp = 0.55 + 0.45 * Math.sin(tSec * 4.2);
+        const cPts = octagonPoints(x, y, elev + 0.012, 0.36);
+        tracePoly(mctx, cPts);
+        mctx.fillStyle = `rgba(104,236,255,${0.16 + cp * 0.16})`;
+        mctx.fill();
+        mctx.strokeStyle = `rgba(176,248,255,${0.65 + cp * 0.3})`;
+        mctx.lineWidth = 1.6;
+        mctx.stroke();
+      }
     }
 
     // Reachable Movement Highlight (warm golden glow)
@@ -3394,7 +3791,7 @@ function drawBattleMap(now) {
     mctx.restore();
   }
 
-  // Depth-sorted Billboard Entities (Trees, Mountains, Units, Ghost Preview)
+  // Depth-sorted Billboard Entities (Trees, Mountains, Summon Crystal, Units, Ghost Preview)
   const entities = [];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -3406,6 +3803,8 @@ function drawBattleMap(now) {
         entities.push({type: 'forest', x, y, depth: p.depth - (occ ? 0.16 : 0.02), p, prop: tileProps[y][x]});
       } else if (t === 'mountain') {
         entities.push({type: 'mountain', x, y, depth: p.depth - 0.05, p, prop: tileProps[y][x]});
+      } else if (tileProps[y][x] && tileProps[y][x].hasCrystal) {
+        entities.push({type: 'crystal', x, y, depth: p.depth + 0.02, p});
       }
     }
   }
@@ -3441,6 +3840,28 @@ function drawBattleMap(now) {
       drawHD2DTree(mctx, e.p.sx + s * 0.16, e.p.sy + s * 0.02, s * 0.84, sway * 1.1, e.prop.seed + 0.3);
     } else if (e.type === 'mountain') {
       drawHD2DMountain(mctx, e.p.sx, e.p.sy, s * 0.96, e.prop.seed);
+    } else if (e.type === 'crystal') {
+      // Floating faceted prismatic Summon Crystal Shrine!
+      const bob = Math.sin(tSec * 3.6) * s * 0.10;
+      const cx = e.p.sx, cy = e.p.sy - s * 0.42 + bob;
+      const cw = s * 0.24, ch = s * 0.44;
+      mctx.save();
+      const glow = mctx.createRadialGradient(cx, cy, 2, cx, cy, s * 0.55);
+      glow.addColorStop(0, 'rgba(170,252,255,0.72)');
+      glow.addColorStop(0.5, 'rgba(92,214,255,0.28)');
+      glow.addColorStop(1, 'rgba(92,214,255,0)');
+      mctx.fillStyle = glow;
+      mctx.beginPath(); mctx.arc(cx, cy, s * 0.55, 0, Math.PI * 2); mctx.fill();
+      // Left facet
+      mctx.fillStyle = '#52c8f5';
+      mctx.beginPath(); mctx.moveTo(cx, cy - ch); mctx.lineTo(cx - cw, cy); mctx.lineTo(cx, cy + ch * 0.75); mctx.closePath(); mctx.fill();
+      // Sunlit right facet
+      mctx.fillStyle = '#c4f8ff';
+      mctx.beginPath(); mctx.moveTo(cx, cy - ch); mctx.lineTo(cx + cw, cy); mctx.lineTo(cx, cy + ch * 0.75); mctx.closePath(); mctx.fill();
+      // Crisp prismatic edge + specular star
+      mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 1.4;
+      mctx.beginPath(); mctx.moveTo(cx, cy - ch); mctx.lineTo(cx - cw, cy); mctx.lineTo(cx, cy + ch * 0.75); mctx.lineTo(cx + cw, cy); mctx.closePath(); mctx.stroke();
+      mctx.restore();
     } else if (e.type === 'ghost') {
       const sp = buildPixelSprite(e.u, animFrame, 1);
       mctx.save();
@@ -3502,16 +3923,56 @@ function drawBattleMap(now) {
       mctx.drawImage(sp, Math.round(e.p.sx - sw / 2), Math.round(e.p.sy - sh * 0.88 - flyHover), Math.round(sw), Math.round(sh));
       mctx.restore();
 
-      // Unit Number Badge / Boss Crown Medallion + Class Icon + HP Bar
-      const barW = s * (u.isBoss ? 0.92 : 0.72), barH = Math.max(u.isBoss ? 4.8 : 3.5, s * (u.isBoss ? 0.115 : 0.09));
+      // Final Fantasy XIII Slanted Crystalline Unit HP Bar
+      const barW = s * (u.isBoss ? 0.96 : 0.74), barH = Math.max(u.isBoss ? 5.2 : 4.0, s * (u.isBoss ? 0.125 : 0.095));
       const bx = e.p.sx - barW / 2, by = e.p.sy + s * 0.1;
-      mctx.fillStyle = u.isBoss ? '#f5cf6e' : 'rgba(14,18,17,0.86)';
-      mctx.fillRect(bx - 1.5, by - 1.5, barW + 3, barH + 3);
-      mctx.fillStyle = 'rgba(14,18,17,0.9)';
-      mctx.fillRect(bx - 0.5, by - 0.5, barW + 1, barH + 1);
+      const skew = Math.min(4.5, barH * 0.75);
       const pct = clamp(u.hp / u.maxHp, 0, 1);
-      mctx.fillStyle = u.isBoss ? (pct < 0.35 ? '#ff594a' : '#d92b3a') : (pct < 0.35 ? '#e06958' : (u.team === 'enemy' ? '#d96359' : '#7dd689'));
-      mctx.fillRect(bx, by, barW * pct, barH);
+      mctx.save();
+      // Outer FF13 chamfered dark crystal frame
+      mctx.beginPath();
+      mctx.moveTo(bx + skew - 1, by - 1);
+      mctx.lineTo(bx + barW + 1, by - 1);
+      mctx.lineTo(bx + barW - skew + 1, by + barH + 1);
+      mctx.lineTo(bx - 1, by + barH + 1);
+      mctx.closePath();
+      mctx.fillStyle = 'rgba(5,12,22,0.92)';
+      mctx.fill();
+      mctx.strokeStyle = u.isBoss ? '#ffd978' : 'rgba(158,232,255,0.48)';
+      mctx.lineWidth = u.isBoss ? 1.4 : 0.9;
+      mctx.stroke();
+
+      // Clipped inner slanted luminous FF13 fill
+      if (pct > 0) {
+        mctx.beginPath();
+        mctx.moveTo(bx + skew, by);
+        mctx.lineTo(bx + barW, by);
+        mctx.lineTo(bx + barW - skew, by + barH);
+        mctx.lineTo(bx, by + barH);
+        mctx.closePath();
+        mctx.clip();
+        const fillW = barW * pct;
+        const hpG = mctx.createLinearGradient(bx, by, bx + Math.max(6, fillW), by);
+        if (u.team === 'enemy') {
+          hpG.addColorStop(0, u.isBoss ? '#99152c' : '#8f1b38');
+          hpG.addColorStop(0.75, u.isBoss ? '#ff3352' : '#ed4766');
+          hpG.addColorStop(1, '#ffd4dc');
+        } else if (pct < 0.35) {
+          hpG.addColorStop(0, '#c9312b');
+          hpG.addColorStop(0.75, '#ff8b38');
+          hpG.addColorStop(1, '#fff1bd');
+        } else {
+          hpG.addColorStop(0, '#169c6d');
+          hpG.addColorStop(0.75, '#42f094');
+          hpG.addColorStop(1, '#e6fff3');
+        }
+        mctx.fillStyle = hpG;
+        mctx.fillRect(bx, by, fillW, barH);
+        // Specular top crystal highlight
+        mctx.fillStyle = 'rgba(255,255,255,0.28)';
+        mctx.fillRect(bx, by, fillW, barH * 0.36);
+      }
+      mctx.restore();
 
       // Small unit number / Boss crown pip
       if (u.team === 'player') {
@@ -3573,10 +4034,11 @@ function drawBattleMap(now) {
     }
   }
 
-  // Map-level Effects (Healing Sparkles, Floating Numbers)
+  // Map-level Effects (Healing Sparkles, Hit Bursts, Fire Emblem Engage Floating Numbers)
   for (let i = mapAnims.length - 1; i >= 0; i--) {
     const fx = mapAnims[i];
     const age = (now - fx.t0) / fx.dur;
+    if (age < 0) continue;
     if (age >= 1) { mapAnims.splice(i, 1); continue; }
     const p = project3D(fx.x, fx.y, elevation[clamp(Math.round(fx.y), 0, H - 1)][clamp(Math.round(fx.x), 0, W - 1)] + 0.35);
     if (fx.type === 'heal') {
@@ -3590,16 +4052,32 @@ function drawBattleMap(now) {
         mctx.arc(sx, sy, 2.8 * (1 - age * 0.5), 0, Math.PI * 2);
         mctx.fill();
       }
-    } else if (fx.type === 'float') {
+    } else if (fx.type === 'hit') {
       mctx.save();
-      mctx.font = '800 18px Georgia, serif';
-      mctx.textAlign = 'center';
-      mctx.fillStyle = `rgba(0,0,0,${(1 - age) * 0.7})`;
-      mctx.fillText(fx.text, p.sx + 1, p.sy - age * 38 + 1);
-      mctx.fillStyle = fx.color;
-      mctx.globalAlpha = 1 - age * 0.85;
-      mctx.fillText(fx.text, p.sx, p.sy - age * 38);
+      mctx.globalAlpha = 1 - age;
+      const rad = 8 + age * 28;
+      mctx.strokeStyle = '#ffe585';
+      mctx.lineWidth = 3 * (1 - age * 0.6);
+      mctx.beginPath();
+      mctx.arc(p.sx, p.sy - 8, rad, 0, Math.PI * 2);
+      mctx.stroke();
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2 + age * 2.2;
+        mctx.fillStyle = k % 2 ? '#ffffff' : '#ff9f43';
+        mctx.beginPath();
+        mctx.arc(p.sx + Math.cos(ang) * rad * 0.9, p.sy - 8 + Math.sin(ang) * rad * 0.55, 2.6 * (1 - age * 0.5), 0, Math.PI * 2);
+        mctx.fill();
+      }
       mctx.restore();
+    } else if (fx.type === 'float') {
+      const isDmg = fx.kind === 'dmg' || fx.kind === 'crit';
+      const isHeal = typeof fx.text === 'string' && fx.text.includes('+');
+      drawEngageFloatNumber(mctx, p.sx, p.sy - 12, fx.text, age, {
+        size: isDmg ? (fx.kind === 'crit' ? 28 : 24) : 18,
+        kind: fx.kind || (isHeal ? 'heal' : 'info'),
+        badge: fx.badge || '',
+        col: fx.color || '#ffe49e'
+      });
     }
   }
 
@@ -3758,6 +4236,23 @@ function drawTitleBackdrop(now) {
    ============================================================================ */
 let duelState = null;
 
+function equipIconFor(eq) {
+  if (!eq) return '⚔';
+  if (eq.isSpell) {
+    if (eq.fx === 'fire') return '🔥';
+    if (eq.fx === 'frost') return '❄';
+    if (eq.fx === 'lightning') return '⚡';
+    if (eq.fx === 'dark') return '☾';
+    return '✦';
+  }
+  const k = (eq.kind || '').toLowerCase();
+  if (k.includes('lance') || k.includes('spear')) return '♆';
+  if (k.includes('axe') || k.includes('hammer')) return '⚒';
+  if (k.includes('bow')) return '➶';
+  if (k.includes('staff') || k.includes('rod')) return '✧';
+  return '⚔';
+}
+
 function openDuelHUD(attacker, defender) {
   $('duelOverlay').classList.add('show');
   const left = attacker.team === 'player' ? attacker : defender;
@@ -3766,11 +4261,22 @@ function openDuelHUD(attacker, defender) {
   const rightEq = getEquipped(right);
 
   $('nameA').textContent = left.name;
-  $('subA').textContent = `${left.cls} · ${leftEq.name}`;
+  $('subA').textContent = left.cls;
+  const eqA = $('equipA');
+  if (eqA) {
+    eqA.textContent = `${equipIconFor(leftEq)} ${leftEq.name}${leftEq.isSpell ? ' · SPELL' : ''}`;
+    eqA.classList.toggle('spell', !!leftEq.isSpell);
+  }
+
   $('nameB').textContent = right.isBoss ? `♛ ${right.name}` : right.name;
   $('subB').textContent = right.isBoss
-    ? `BOSS · ${right.cls} · ${rightEq.name}`
-    : `${right.affix ? `${right.affix.name} ` : ''}${right.cls} · ${rightEq.name}`;
+    ? `BOSS · ${right.cls}`
+    : `${right.affix ? `${right.affix.name} · ` : ''}${right.cls}`;
+  const eqB = $('equipB');
+  if (eqB) {
+    eqB.textContent = `${equipIconFor(rightEq)} ${rightEq.name}${rightEq.isSpell ? ' · SPELL' : ''}`;
+    eqB.classList.toggle('spell', !!rightEq.isSpell);
+  }
 
   drawAnimePortrait($('duelPortA'), left, 1);
   drawAnimePortrait($('duelPortB'), right, -1);
@@ -3784,10 +4290,10 @@ function updateDuelBars(left, right) {
   const rp = clamp(100 * right.hp / right.maxHp, 0, 100);
   $('hpFillA').style.width = `${lp}%`;
   $('hpFillA').classList.toggle('low', lp < 35);
-  $('hpTextA').textContent = `${Math.max(0, left.hp)} / ${left.maxHp} HP`;
+  $('hpTextA').innerHTML = `<span class="hp-lbl">HP</span><span class="hp-cur">${Math.max(0, left.hp)}</span><span class="hp-max">/${left.maxHp}</span>`;
 
   $('hpFillB').style.width = `${rp}%`;
-  $('hpTextB').textContent = `${Math.max(0, right.hp)} / ${right.maxHp} HP`;
+  $('hpTextB').innerHTML = `<span class="hp-lbl">HP</span><span class="hp-cur">${Math.max(0, right.hp)}</span><span class="hp-max">/${right.maxHp}</span>`;
 }
 
 function updateDuelForecast(a, d) {
@@ -4427,6 +4933,70 @@ function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, al
     fSh = -1.85; fElb = -0.75; bSh = 0.85; bElb = -0.4;
     headTilt = -0.24 * rec;
     capeTrail = -0.42;
+  } else if (pose === 'combo_slash_up') {
+    // Hit 2 chained rising uppercut slash flowing directly out of low follow-through!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(0.32, -0.22, ease);
+    crouchY = lerp(8 * s, -4 * s, ease);
+    fHip = lerp(-0.62, -0.35, ease); fKnee = lerp(0.55, 0.25, ease);
+    bHip = lerp(0.72, 0.42, ease); bKnee = 0.28;
+    fSh = lerp(0.28, -2.55, ease); fElb = lerp(-0.18, -0.10, ease);
+    bSh = lerp(0.85, -0.95, ease); bElb = -0.45;
+    wpnExtra = lerp(0.55, -0.58, ease);
+    capeTrail = 0.85;
+  } else if (pose === 'combo_spin') {
+    // Hit 3 whirlwind spinning horizontal cross-cut / cyclone!
+    const ease = 1 - Math.pow(1 - pt, 2);
+    torsoLean = lerp(-0.18, 0.42, ease);
+    crouchY = 6 * s;
+    fHip = lerp(-0.4, -0.78, ease); fKnee = 0.48;
+    bHip = lerp(0.5, 0.86, ease); bKnee = 0.34;
+    fSh = lerp(-1.85, 0.35, ease); fElb = -0.05;
+    bSh = lerp(-1.2, 1.05, ease); bElb = -0.35;
+    wpnExtra = lerp(-0.25, 0.62, ease);
+    capeTrail = 1.05;
+  } else if (pose === 'combo_aerial') {
+    // Hit 4 vaulting mid-air somersault downward cleave / spiral dive!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.34, 0.48, ease);
+    crouchY = -4 * s;
+    fHip = -0.78; fKnee = 0.92; bHip = 0.82; bKnee = 0.56;
+    fSh = lerp(-2.85, -0.15, ease); fElb = lerp(-0.38, -0.04, ease);
+    bSh = lerp(-2.2, 0.65, ease); bElb = -0.3;
+    wpnExtra = lerp(-0.65, 0.45, ease);
+    capeTrail = 1.1;
+    wingFlap = Math.sin(t * 22);
+  } else if (pose === 'combo_finisher') {
+    // Hit 5 blazing anime dash-through / earthshatter finisher!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(-0.32, 0.54, ease);
+    crouchY = lerp(2 * s, 11 * s, ease);
+    fHip = -0.88; fKnee = 0.62; bHip = 0.96; bKnee = 0.22;
+    fSh = lerp(-2.75, 0.25, ease); fElb = -0.04;
+    bSh = lerp(-1.6, 1.15, ease); bElb = -0.25;
+    wpnExtra = lerp(-0.55, 0.58, ease);
+    capeTrail = 1.18;
+    wingFlap = Math.sin(t * 24);
+  } else if (pose === 'lance_sweep') {
+    // Chained polearm low-sweep arc right after a thrust!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(0.38, -0.14, ease);
+    crouchY = 9 * s;
+    fHip = -0.72; fKnee = 0.64; bHip = 0.82; bKnee = 0.32;
+    fSh = lerp(-1.55, -2.45, ease); fElb = -0.08;
+    bSh = lerp(0.75, -0.85, ease); bElb = -0.4;
+    wpnExtra = lerp(0.15, -0.45, ease);
+    capeTrail = 0.92;
+  } else if (pose === 'axe_reverse') {
+    // Momentum-driven reverse horizontal axe cleave right out of an overhead slam!
+    const ease = 1 - Math.pow(1 - pt, 3);
+    torsoLean = lerp(0.42, -0.24, ease);
+    crouchY = lerp(9 * s, 2 * s, ease);
+    fHip = -0.64; fKnee = 0.54; bHip = 0.72; bKnee = 0.34;
+    fSh = lerp(0.12, -2.55, ease); fElb = lerp(-0.12, -0.32, ease);
+    bSh = lerp(-0.18, -2.25, ease); bElb = -0.35;
+    wpnExtra = lerp(0.48, -0.42, ease);
+    capeTrail = 0.95;
   } else if (pose === 'defeat') {
     torsoLean = 0.54;
     crouchY = 20 * s;
@@ -4436,6 +5006,8 @@ function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, al
   }
 
   const y = groundY + offY;
+  const skillGlow = rig.skillGlow || 0;
+  const glowCol = rig.skillGlowCol || '#ffd86b';
 
   ctx.save();
   // Ground contact shadow
@@ -4446,14 +5018,45 @@ function drawArticulatedFighter(ctx, u, x, groundY, offY, facing, rig, flash, al
   ctx.ellipse(x, groundY + 4, 36 * s * shScale, 10.5 * s * shScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Radiant Skill Activation Aura Pillar behind the glowing character!
+  if (skillGlow > 0.03) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const pulse = 0.85 + 0.15 * Math.sin(t * 16);
+    const auraR = (68 * s) * (0.8 + skillGlow * 0.35) * pulse;
+    const radG = ctx.createRadialGradient(x, y - 48 * s, 4, x, y - 48 * s, auraR);
+    radG.addColorStop(0, '#ffffff');
+    radG.addColorStop(0.28, glowCol);
+    radG.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = clamp(skillGlow * 0.72, 0, 0.85);
+    ctx.fillStyle = radG;
+    ctx.beginPath(); ctx.arc(x, y - 48 * s, auraR, 0, Math.PI * 2); ctx.fill();
+    // Vertical ascending light pillar
+    const beamG = ctx.createLinearGradient(x, groundY + 6, x, y - 130 * s);
+    beamG.addColorStop(0, glowCol);
+    beamG.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = clamp(skillGlow * 0.34, 0, 0.45);
+    ctx.fillStyle = beamG;
+    ctx.fillRect(x - 28 * s * pulse, y - 130 * s, 56 * s * pulse, 136 * s);
+    ctx.restore();
+  }
+
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   if (facing < 0) ctx.scale(-1, 1);
-  if (flash > 0) ctx.filter = 'brightness(3.0) contrast(1.4)';
+  if (flash > 0) {
+    ctx.filter = 'brightness(3.0) contrast(1.4)';
+  } else if (skillGlow > 0.05) {
+    // Make the entire character visibly GLOW when their skill activates!
+    ctx.filter = `brightness(${(1 + skillGlow * 0.42).toFixed(2)}) drop-shadow(0 0 ${Math.round(12 * skillGlow)}px ${glowCol})`;
+  } else if (u.isBoss && alive(u)) {
+    // Star Ocean 2 R vibrant glowing crimson Boss threat outline!
+    ctx.filter = 'drop-shadow(0 0 7px rgba(255,58,48,0.88))';
+  }
   ctx.imageSmoothingEnabled = true;
 
   const mounted = !!(u.horse || u.fly);
-  const mountStride = (pose === 'dash' || pose === 'sword_sweep' || pose === 'lance_thrust' || pose === 'axe_slam')
+  const mountStride = (pose === 'dash' || pose === 'sword_sweep' || pose === 'lance_thrust' || pose === 'axe_slam' || pose.startsWith('combo_'))
     ? stride : t * 4.2;
 
   // --- 1. SCULPTED 2.5D MOUNT (BACK PASS) ---
@@ -4800,6 +5403,129 @@ function spawnSpellImpactParticles(kind, x, y, casterX, casterY, tier = 1) {
   }
 }
 
+/* Fire Emblem Engage Stylized Floating Damage & Battle Pop-Up Numbers (no minus sign!) */
+function drawEngageFloatNumber(ctx, x, y, text, age, opts = {}) {
+  const kind = opts.kind || 'dmg'; // 'dmg' | 'crit' | 'heal' | 'info'
+  const sz = opts.size || (kind === 'crit' ? 42 : kind === 'dmg' ? 34 : 20);
+  const badge = opts.badge || '';
+  const isNum = kind === 'dmg' || kind === 'crit' || kind === 'heal';
+
+  // Snappy Fire Emblem Engage elastic pop-in & lingering hover before fade
+  let scale = 1;
+  if (age < 0.13) {
+    const p = age / 0.13;
+    scale = 0.42 + (1.46 - 0.42) * (1 - Math.pow(1 - p, 3));
+  } else if (age < 0.25) {
+    const p = (age - 0.13) / 0.12;
+    scale = 1.46 - 0.46 * (p * p * (3 - 2 * p));
+  } else {
+    scale = 1 + Math.sin((age - 0.25) * Math.PI) * 0.03;
+  }
+  const alpha = age < 0.72 ? 1 : clamp(1 - (age - 0.72) / 0.28, 0, 1);
+  const lift = Math.sin(clamp(age / 0.34, 0, 1) * Math.PI * 0.5) * 24 + age * 26;
+
+  ctx.save();
+  ctx.translate(x, y - lift);
+  ctx.globalAlpha = alpha;
+
+  // Radiant 4-point Engage starburst flare behind Crits, Skills, and Heavy Hits
+  if ((kind === 'crit' || (kind === 'dmg' && sz >= 32)) && age < 0.38) {
+    const sp = 1 - age / 0.38;
+    const starR = sz * (kind === 'crit' ? 1.45 : 0.95) * (0.7 + (1 - sp) * 0.45);
+    ctx.save();
+    ctx.globalAlpha = alpha * sp * (kind === 'crit' ? 0.85 : 0.52);
+    ctx.rotate(-0.14);
+    const sg = ctx.createRadialGradient(0, -sz * 0.18, 2, 0, -sz * 0.18, starR);
+    sg.addColorStop(0, '#ffffff');
+    sg.addColorStop(0.45, kind === 'crit' ? '#ffe066' : '#ff9966');
+    sg.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const r = k % 2 === 0 ? starR : starR * 0.22;
+      const px = Math.cos(a) * r;
+      const py = -sz * 0.18 + Math.sin(a) * r * 0.72;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.scale(scale, scale);
+  // Heroic Engage slant & subtle upward diagonal tilt
+  if (isNum) ctx.transform(1, -0.055, -0.14, 1, 0, 0);
+
+  // Crisp angled Engage kicker badge above the numeral (CRITICAL!, SKILL!, TIER III, etc.)
+  if (badge) {
+    const bSz = Math.max(11, Math.round(sz * 0.34));
+    ctx.save();
+    ctx.font = `italic 900 ${bSz}px system-ui, "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const by = -sz * 0.82;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3.5, bSz * 0.32);
+    ctx.strokeStyle = '#0c1028';
+    ctx.strokeText(badge, 0, by);
+    ctx.fillStyle = kind === 'crit' ? '#ffe878' : (opts.col || '#ffb88c');
+    ctx.fillText(badge, 0, by);
+    ctx.restore();
+  }
+
+  // Main stylized numeral / label
+  ctx.font = isNum
+    ? `italic 900 ${sz}px "Trebuchet MS", "Segoe UI", Georgia, serif`
+    : `italic 800 ${sz}px Georgia, serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
+
+  // Hard navy-black Engage offset drop shadow
+  ctx.lineWidth = Math.max(4.5, sz * 0.23);
+  ctx.strokeStyle = 'rgba(8, 10, 26, 0.92)';
+  ctx.strokeText(text, 2.5, 3.2);
+
+  // Crisp deep indigo-navy outer outline
+  ctx.lineWidth = Math.max(4, sz * 0.2);
+  ctx.strokeStyle = kind === 'crit' ? '#1a1030' : '#101632';
+  ctx.strokeText(text, 0, 0);
+
+  // Subtle luminous inner rim for Crit / Skill numbers
+  if (kind === 'crit') {
+    ctx.lineWidth = Math.max(1.8, sz * 0.065);
+    ctx.strokeStyle = '#fff6b8';
+    ctx.strokeText(text, 0, 0);
+  }
+
+  // Signature Fire Emblem Engage metallic vertical gradient fill
+  const grad = ctx.createLinearGradient(0, -sz * 0.56, 0, sz * 0.46);
+  if (kind === 'crit') {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.36, '#fff49c');
+    grad.addColorStop(0.74, '#ffbe2e');
+    grad.addColorStop(1, '#ff6a1a');
+  } else if (kind === 'dmg') {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.34, '#ffe9b8');
+    grad.addColorStop(0.72, '#ff9854');
+    grad.addColorStop(1, '#e84338');
+  } else if (kind === 'heal') {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.45, '#a8ffd0');
+    grad.addColorStop(1, '#28cc78');
+  } else {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.55, opts.col || '#e6ecf5');
+    grad.addColorStop(1, opts.col || '#b8c4d9');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
 function drawDuelFrame(now) {
   if (!duelState) return;
   const canvas = $('duelCanvas');
@@ -4848,15 +5574,41 @@ function drawDuelFrame(now) {
     ctx.fill();
   }
 
-  // Painted distant biome hills
+  // Painted distant Star Ocean 2 R layered sunlit mountain ranges + misty horizon!
+  ctx.fillStyle = shadeHex(th.duelHills, 18);
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.56);
+  ctx.lineTo(w * 0.14, h * 0.34);
+  ctx.lineTo(w * 0.32, h * 0.48);
+  ctx.lineTo(w * 0.54, h * 0.28);
+  ctx.lineTo(w * 0.72, h * 0.44);
+  ctx.lineTo(w * 0.88, h * 0.26);
+  ctx.lineTo(w, h * 0.42);
+  ctx.lineTo(w, h * 0.66); ctx.lineTo(0, h * 0.66);
+  ctx.closePath();
+  ctx.fill();
+
+  // Midground sunlit rocky plateau hills & stepped cliffs
   ctx.fillStyle = th.duelHills;
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.64);
-  ctx.quadraticCurveTo(w * 0.24, h * 0.42, w * 0.5, h * 0.58);
-  ctx.quadraticCurveTo(w * 0.78, h * 0.44, w, h * 0.6);
+  ctx.moveTo(0, h * 0.62);
+  ctx.quadraticCurveTo(w * 0.22, h * 0.46, w * 0.48, h * 0.57);
+  ctx.quadraticCurveTo(w * 0.76, h * 0.47, w, h * 0.58);
   ctx.lineTo(w, h); ctx.lineTo(0, h);
   ctx.closePath();
   ctx.fill();
+
+  // Sunlit cliff rim highlight along ridge crest (Star Ocean 2 R rocky terrace depth!)
+  ctx.fillStyle = shadeHex(th.duelGround[0], 12);
+  ctx.globalAlpha = 0.52;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.64);
+  ctx.quadraticCurveTo(w * 0.28, h * 0.59, w * 0.55, h * 0.63);
+  ctx.quadraticCurveTo(w * 0.82, h * 0.58, w, h * 0.63);
+  ctx.lineTo(w, h * 0.68); ctx.lineTo(0, h * 0.68);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
 
   // Biome-themed trees if defender or attacker is in forest
   if (ds.inForest) {
@@ -4865,21 +5617,42 @@ function drawDuelFrame(now) {
     }
   }
 
-  // 2.5D Arena Ground Plane (themed per biome)
-  const gGrad = ctx.createLinearGradient(0, h * 0.63, 0, h);
+  // 2.5D Arena Ground Plane (Star Ocean 2 R sunlit meadow/biome expanse!)
+  const gGrad = ctx.createLinearGradient(0, h * 0.61, 0, h);
   gGrad.addColorStop(0, ds.inForest ? th.duelForest : th.duelGround[0]);
-  gGrad.addColorStop(0.5, th.duelGround[1]);
+  gGrad.addColorStop(0.52, th.duelGround[1]);
   gGrad.addColorStop(1, th.duelGround[2]);
   ctx.fillStyle = gGrad;
-  ctx.fillRect(0, h * 0.64, w, h * 0.36);
+  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+  // Lush Star Ocean 2 R sunlit swaying grass tufts & scattered pebbles across the battle ground!
+  if (!th.isLava) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    const tuftCount = 34;
+    for (let i = 0; i < tuftCount; i++) {
+      const gx = ((i * 73 + 19) % 100) * 0.01 * w;
+      const depth = ((i * 41 + 13) % 100) * 0.01; // 0 = far, 1 = near
+      const gy = h * (0.65 + depth * 0.33);
+      const gh = (7 + depth * 12);
+      const sway = Math.sin(t * 2.3 + i * 0.9) * (2 + depth * 3);
+      ctx.strokeStyle = i % 3 === 0 ? shadeHex(th.duelGround[0], 26) : shadeHex(th.duelGround[1], -12);
+      ctx.lineWidth = 1.2 + depth * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx - 3 + sway * 0.6, gy - gh * 0.6, gx - 5 + sway, gy - gh);
+      ctx.moveTo(gx + 3, gy); ctx.quadraticCurveTo(gx + 4 + sway * 0.6, gy - gh * 0.65, gx + 6 + sway, gy - gh * 0.92);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // Subtle octagonal arena floor markings
   ctx.strokeStyle = 'rgba(255,244,208,0.16)';
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(w * 0.26, h * 0.82, w * 0.13, h * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(w * 0.74, h * 0.82, w * 0.13, h * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(w * 0.26, h * 0.82, w * 0.13, h * 0.055, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(w * 0.74, h * 0.82, w * 0.13, h * 0.055, 0, 0, Math.PI * 2); ctx.stroke();
 
-  // Anime Speed Lines during intense leaps & crits
+  // Anime Speed Lines during intense leaps, chains & crits
   if (ds.speedLines > 0) {
     ctx.save();
     ctx.strokeStyle = `rgba(255,246,214,${ds.speedLines * 0.38})`;
@@ -4898,8 +5671,37 @@ function drawDuelFrame(now) {
   const rx = baseRX + ds.rightOffsetX;
   const lFly = ds.left.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
   const rFly = ds.right.fly ? (-18 + Math.sin(t * 5) * 5) : 0;
-  const rigScale = clamp(Math.min(w / 560, h / 315), 0.74, 1.32);
+  const rigScale = clamp(Math.min(w / 540, h / 340), 0.78, 1.38);
   const rightScale = ds.right.isBoss ? rigScale * 1.15 : rigScale;
+
+  // Star Ocean 2 R Crimson Target Chevron Marker above enemy!
+  if (alive(ds.right)) {
+    const ty = groundY + ds.rightOffsetY + rFly - (ds.right.horse || ds.right.fly ? 128 : 106) * rightScale + Math.sin(t * 6) * 4;
+    ctx.save();
+    ctx.fillStyle = ds.right.isBoss ? '#ff3b30' : '#ff6b52';
+    ctx.strokeStyle = '#fff5d6';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(rx, ty + 11); ctx.lineTo(rx - 8, ty); ctx.lineTo(rx + 8, ty); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Rising Radiant Skill Glow Particles whenever either fighter has an active Skill Proc!
+  if (ds.leftRig.skillGlow > 0.05 && Math.random() < 0.65) {
+    spawnMagicParticle({
+      x: lx + (Math.random() - 0.5) * 52 * rigScale, y: groundY - Math.random() * 55 * rigScale,
+      vx: (Math.random() - 0.5) * 1.2, vy: -1.8 - Math.random() * 2.6, drag: 0.98,
+      r: 2.2 + Math.random() * 2.8, col: ds.leftRig.skillGlowCol || '#ffd86b', decay: 0.04, shape: 'star'
+    });
+  }
+  if (ds.rightRig.skillGlow > 0.05 && Math.random() < 0.65) {
+    spawnMagicParticle({
+      x: rx + (Math.random() - 0.5) * 52 * rightScale, y: groundY - Math.random() * 55 * rightScale,
+      vx: (Math.random() - 0.5) * 1.2, vy: -1.8 - Math.random() * 2.6, drag: 0.98,
+      r: 2.2 + Math.random() * 2.8, col: ds.rightRig.skillGlowCol || '#ff7864', decay: 0.04, shape: 'star'
+    });
+  }
 
   // Boss Royal Crimson-Gold Duel Floor Aura!
   if (ds.right.isBoss && alive(ds.right)) {
@@ -5168,11 +5970,11 @@ function drawDuelFrame(now) {
       if (Math.random() < 0.8) {
         spawnMagicParticle({x: ex + (Math.random() - 0.5) * 56 * tsc, y: groundY - Math.random() * 130, vx: (Math.random() - 0.5) * 1.4, vy: -2.2 - Math.random() * 2.8, r: 3.4 * (0.9 + tier * 0.1), col: '#fff3a8', decay: 0.055, shape: 'star'});
       }
-    } else if (k === 'slash' || k === 'thrust' || k === 'cleave') {
+    } else if (['slash','slash_up','slash_spin','slash_finisher','thrust','lance_sweep','cleave','cleave_rev'].includes(k)) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+      const dir = ex > sx ? 1 : -1;
       if (k === 'thrust') {
-        const dir = ex > sx ? 1 : -1;
         ctx.strokeStyle = `rgba(210,242,255,${(1 - p) * 0.85})`;
         ctx.lineWidth = 10 * (1 - p * 0.5);
         ctx.beginPath(); ctx.moveTo(ex - dir * 74, ey - 16); ctx.lineTo(ex + dir * (22 + p * 32), ey - 16); ctx.stroke();
@@ -5182,22 +5984,46 @@ function drawDuelFrame(now) {
         ctx.strokeStyle = `rgba(255,244,200,${(1 - p) * 0.75})`;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(ex - dir * (20 - p * 22), ey - 16, 8, 22 * (1 - p * 0.3), 0, 0, Math.PI * 2); ctx.stroke();
-      } else if (k === 'cleave') {
-        const dir = ex > sx ? 1 : -1;
-        ctx.strokeStyle = `rgba(255,176,82,${(1 - p) * 0.85})`;
+      } else if (k === 'lance_sweep') {
+        ctx.strokeStyle = `rgba(148,236,255,${(1 - p) * 0.9})`;
+        ctx.lineWidth = 14 * (1 - p * 0.45);
+        ctx.beginPath(); ctx.ellipse(ex - dir * 8, ey - 4, 52 + p * 24, 16, 0, Math.PI * 0.1, Math.PI * 1.15); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${1 - p})`;
+        ctx.lineWidth = 4 * (1 - p * 0.4); ctx.stroke();
+      } else if (k === 'cleave' || k === 'cleave_rev') {
+        const rev = k === 'cleave_rev';
+        ctx.strokeStyle = rev ? `rgba(255,126,72,${(1 - p) * 0.9})` : `rgba(255,176,82,${(1 - p) * 0.85})`;
         ctx.lineWidth = 16 * (1 - p * 0.45);
         ctx.beginPath();
-        ctx.arc(ex - dir * 18, ey - 10, 42 + p * 22, dir > 0 ? -Math.PI * 0.85 : -Math.PI * 0.15, dir > 0 ? Math.PI * 0.22 : Math.PI * 1.15, dir < 0);
+        if (rev) ctx.arc(ex - dir * 12, ey - 12, 46 + p * 26, Math.PI * 0.35, -Math.PI * 0.85, true);
+        else ctx.arc(ex - dir * 18, ey - 10, 42 + p * 22, dir > 0 ? -Math.PI * 0.85 : -Math.PI * 0.15, dir > 0 ? Math.PI * 0.22 : Math.PI * 1.15, dir < 0);
         ctx.stroke();
         ctx.strokeStyle = `rgba(255,250,224,${1 - p})`;
         ctx.lineWidth = 5 * (1 - p * 0.4);
         ctx.stroke();
+      } else if (k === 'slash_spin') {
+        ctx.strokeStyle = `rgba(124,236,255,${(1 - p) * 0.92})`;
+        ctx.lineWidth = 13 * (1 - p * 0.4);
+        ctx.beginPath(); ctx.ellipse(ex, ey - 14, 50 + p * 28, 18, -0.15, 0, Math.PI * 1.75); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${1 - p})`;
+        ctx.lineWidth = 4 * (1 - p * 0.4); ctx.stroke();
+      } else if (k === 'slash_finisher') {
+        // Crossed blazing X-slash anime finisher!
+        ctx.strokeStyle = `rgba(255,204,76,${(1 - p) * 0.95})`;
+        ctx.lineWidth = 16 * (1 - p * 0.42);
+        const span = 52 + p * 36;
+        ctx.beginPath(); ctx.moveTo(ex - span, ey - span * 0.72); ctx.lineTo(ex + span, ey + span * 0.52); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ex + span, ey - span * 0.72); ctx.lineTo(ex - span, ey + span * 0.52); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${1 - p})`;
+        ctx.lineWidth = 5 * (1 - p * 0.4);
+        ctx.beginPath(); ctx.moveTo(ex - span, ey - span * 0.72); ctx.lineTo(ex + span, ey + span * 0.52); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ex + span, ey - span * 0.72); ctx.lineTo(ex - span, ey + span * 0.52); ctx.stroke();
       } else {
-        const flip = (ds.fx.comboStep || 1) % 2 === 0 ? -1 : 1;
-        ctx.strokeStyle = `rgba(255,214,104,${(1 - p) * 0.8})`;
-        ctx.lineWidth = 12 * (1 - p * 0.45);
+        const flip = (k === 'slash_up' || (ds.fx.comboStep || 1) % 2 === 0) ? -1 : 1;
+        ctx.strokeStyle = k === 'slash_up' ? `rgba(148,236,255,${(1 - p) * 0.88})` : `rgba(255,214,104,${(1 - p) * 0.85})`;
+        ctx.lineWidth = 13 * (1 - p * 0.45);
         ctx.beginPath();
-        ctx.arc(ex, ey - 14, 34 + p * 26, -Math.PI * 0.74 * flip, Math.PI * 0.38 * flip, flip < 0);
+        ctx.arc(ex, ey - 14, 36 + p * 28, -Math.PI * 0.74 * flip, Math.PI * 0.38 * flip, flip < 0);
         ctx.stroke();
         ctx.strokeStyle = `rgba(255,255,255,${1 - p})`;
         ctx.lineWidth = 4 * (1 - p * 0.4);
@@ -5287,19 +6113,133 @@ function drawDuelFrame(now) {
     ctx.globalAlpha = 1;
   }
 
-  // Floating Damage / Miss / Crit / Status Numbers
+  // Fire Emblem Engage Stylized Floating Damage / Crit / Skill / Status Numbers
   for (let i = ds.floats.length - 1; i >= 0; i--) {
     const fl = ds.floats[i];
-    const age = (now - fl.t0) / 880;
+    const dur = fl.dur || 1050;
+    const age = (now - fl.t0) / dur;
+    if (age < 0) continue;
     if (age >= 1) { ds.floats.splice(i, 1); continue; }
+    const inferredKind = fl.kind || (typeof fl.text === 'string' && fl.text.includes('+') ? 'heal' : 'info');
+    drawEngageFloatNumber(ctx, fl.x, fl.y, fl.text, age, {
+      size: fl.size || 30,
+      kind: inferredKind,
+      badge: fl.badge || '',
+      col: fl.col
+    });
+  }
+
+  // Star Ocean 2 R × Fire Emblem Engage — Always-Visible HIT & Running Total Damage Counter (starts at 0!)
+  {
+    const hits = ds.comboHits || 0;
+    const targetDmg = ds.comboDmg || 0;
+    if (ds.comboDisplayDmg === undefined) ds.comboDisplayDmg = 0;
+    if (ds.comboDisplayDmg < targetDmg) {
+      ds.comboDisplayDmg += Math.max(0.6, (targetDmg - ds.comboDisplayDmg) * 0.26);
+      if (ds.comboDisplayDmg > targetDmg) ds.comboDisplayDmg = targetDmg;
+    } else if (ds.comboDisplayDmg > targetDmg) {
+      ds.comboDisplayDmg = targetDmg;
+    }
+    const shownDmg = Math.round(ds.comboDisplayDmg);
+    const pop = hits > 0 ? clamp((now - (ds.comboT0 || 0)) / 210, 0, 1) : 1;
+    const sc = 1 + (1 - pop) * 0.24;
+    const isEnemyTally = ds.comboTeam === 'enemy';
+
     ctx.save();
-    ctx.font = `800 ${fl.size || 26}px Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.globalAlpha = 1 - age * 0.82;
-    ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.fillText(fl.text, fl.x + 2, fl.y - age * 46 + 2);
-    ctx.fillStyle = fl.col;
-    ctx.fillText(fl.text, fl.x, fl.y - age * 46);
+    ctx.translate(16, 18);
+
+    // Subtle dark frosted ribbon backdrop for instant readability over bright Star Ocean mountains
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.52)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(156, 0); ctx.lineTo(142, 62); ctx.lineTo(0, 62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = isEnemyTally ? 'rgba(255, 118, 102, 0.55)' : 'rgba(130, 224, 255, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 62); ctx.lineTo(142, 62);
+    ctx.stroke();
+
+    // HIT row
+    ctx.save();
+    ctx.translate(10, 22);
+    ctx.scale(sc, sc);
+    ctx.lineJoin = 'round';
+    ctx.font = 'italic 900 13px system-ui, "Segoe UI", sans-serif';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#0a0f24';
+    ctx.strokeText('HIT', 0, 0);
+    ctx.fillStyle = isEnemyTally ? '#ffb0a0' : '#9ee8ff';
+    ctx.fillText('HIT', 0, 0);
+
+    ctx.font = 'italic 900 26px "Trebuchet MS", Georgia, serif';
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = '#0a0f24';
+    ctx.strokeText(String(hits), 32, 2);
+    const hitGrad = ctx.createLinearGradient(0, -18, 0, 10);
+    hitGrad.addColorStop(0, '#ffffff');
+    hitGrad.addColorStop(1, hits >= 4 ? '#ffd452' : isEnemyTally ? '#ff9180' : '#bdeeff');
+    ctx.fillStyle = hitGrad;
+    ctx.fillText(String(hits), 32, 2);
+    ctx.restore();
+
+    // TOTAL DAMAGE row (starts at 0 and climbs with every hit!)
+    ctx.save();
+    ctx.translate(10, 48);
+    ctx.scale(1 + (1 - pop) * 0.16, 1 + (1 - pop) * 0.16);
+    ctx.lineJoin = 'round';
+    ctx.font = 'italic 800 10.5px system-ui, "Segoe UI", sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#0a0f24';
+    ctx.strokeText('TOTAL', 0, -2);
+    ctx.fillStyle = '#d6e6f5';
+    ctx.fillText('TOTAL', 0, -2);
+
+    ctx.font = 'italic 900 22px "Trebuchet MS", Georgia, serif';
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = '#0a0f24';
+    ctx.strokeText(String(shownDmg), 44, 0);
+    const dmgGrad = ctx.createLinearGradient(0, -14, 0, 10);
+    dmgGrad.addColorStop(0, '#ffffff');
+    dmgGrad.addColorStop(0.45, shownDmg > 0 ? '#ffe89e' : '#d2dfeb');
+    dmgGrad.addColorStop(1, shownDmg > 0 ? (isEnemyTally ? '#ff6954' : '#ff9f38') : '#96a8ba');
+    ctx.fillStyle = dmgGrad;
+    ctx.fillText(String(shownDmg), 44, 0);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // Star Ocean: The Second Story R — Bottom-Right Glowing Golden Circular Summon Crystal Ring Gauge!
+  {
+    const gx = w - 42, gy = h - 42, gr = 26;
+    const pct = clamp(summonCharge / 100, 0, 1);
+    const ready = summonCharge >= 100;
+    ctx.save();
+    ctx.fillStyle = 'rgba(12,18,22,0.74)';
+    ctx.beginPath(); ctx.arc(gx, gy, gr + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,216,120,0.26)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.stroke();
+    // Glowing golden-amber progress arc
+    ctx.strokeStyle = ready ? '#8cf4ff' : '#ffb838';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    ctx.stroke();
+    // Bright orbiting spark at tip of gauge arc
+    const tipA = -Math.PI / 2 + Math.PI * 2 * pct;
+    ctx.fillStyle = '#fff9d6';
+    ctx.beginPath();
+    ctx.arc(gx + Math.cos(tipA) * gr, gy + Math.sin(tipA) * gr, ready ? 4.2 : 3.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = ready ? '#9ef6ff' : '#ffe69e';
+    ctx.font = '800 11.5px system-ui, sans-serif';
+    ctx.fillText(`${summonCharge}%`, gx, gy - 3);
+    ctx.fillStyle = 'rgba(255,244,214,0.8)';
+    ctx.font = '700 7.5px system-ui, sans-serif';
+    ctx.fillText(ready ? 'SUMMON' : 'CRYSTAL', gx, gy + 10);
     ctx.restore();
   }
 
@@ -5658,7 +6598,7 @@ function applySpellAndWeaponEffect(attacker, defender, eq, dealtDmg, dx, dy, spe
     if (targets.length) {
       targets.forEach(t => {
         t.hp = Math.max(0, t.hp - chainDmg);
-        mapAnims.push({type: 'float', x: t.x, y: t.y, text: `⚡ -${chainDmg}`, color: '#ffec7a', t0: performance.now(), dur: 950});
+        mapAnims.push({type: 'float', x: t.x, y: t.y, text: String(chainDmg), badge: '⚡ CHAIN', kind: 'crit', color: '#ffec7a', t0: performance.now(), dur: 1000});
         addLog(`⚡ <b>${eq.name}</b> chains <b>${chainDmg} DMG</b> to ${t.name}!`);
       });
       return ` Chained ${chainDmg} to ${targets.map(t => t.name).join(' & ')}!`;
@@ -5683,7 +6623,314 @@ function applySpellAndWeaponEffect(attacker, defender, eq, dealtDmg, dx, dy, spe
   return '';
 }
 
-async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, forceMiss = false, comboStep = 1, keepForward = false, spellTier = 1, critBonusMult = 1) {
+function rollBattleSkillProc(unit, role, foe, boost = 0) {
+  if (!unit || !unit.skill || !alive(unit)) return null;
+  const spec = SKILL_PROCS[unit.skill.id];
+  if (!spec) return null;
+  if (spec.phase !== 'both' && spec.phase !== role) return null;
+
+  let ch = spec.chance + boost;
+  const sid = unit.skill.id;
+  // Contextual bonus chance when a skill's signature condition makes tactical sense!
+  if (sid === 'bloodrage' && unit.hp <= unit.maxHp * 0.6) ch += 0.22;
+  if (sid === 'vanguard' && (unit.stepsMoved || 0) >= 3) ch += 0.20;
+  if (sid === 'pyromancer' && foe && foe.statuses && foe.statuses.burn > 0) ch += 0.22;
+  if (sid === 'tempest_mastery' && hasAnyStatus(foe)) ch += 0.22;
+  if (sid === 'shadowstep' && foe && units.some(al => alive(al) && al.team === unit.team && al.id !== unit.id && chebyshev(al, foe) <= 1)) ch += 0.20;
+  if (sid === 'heavy_swing' && foe && foe.hp === foe.maxHp) ch += 0.18;
+  if (sid === 'hawkeye' && foe && chebyshev(unit, foe) >= 2) ch += 0.18;
+  if (sid === 'aegis_bulwark' && foe && (chebyshev(unit, foe) >= 2 || getEquipped(foe).isSpell)) ch += 0.18;
+  if (sid === 'iron_wall' && terrain[unit.y] && (terrain[unit.y][unit.x] === 'plain' || terrain[unit.y][unit.x] === 'forest')) ch += 0.16;
+  if (unit.isBoss) ch += 0.08;
+
+  if (Math.random() < clamp(ch, 0.12, 0.85)) {
+    return {
+      ...spec,
+      skillName: unit.skill.name,
+      subText: (role === 'defend' && spec.defBanner) ? spec.defBanner : spec.banner
+    };
+  }
+  return null;
+}
+
+async function triggerSkillCutIn(unit, proc, isDefense = false) {
+  if (!duelState || !unit || !proc) return;
+  const ds = duelState;
+  const isLeft = unit === ds.left;
+  const rig = isLeft ? ds.leftRig : ds.rightRig;
+
+  // Make the character GLOW radiantly in their skill's color!
+  rig.skillGlow = 1.0;
+  rig.skillGlowCol = proc.col || '#ffd86b';
+  ds.speedLines = 1;
+  SFX.skillProc();
+
+  const cutEl = $('skillCutIn');
+  cutEl.style.setProperty('--cutin-col', proc.col || '#ffd86b');
+  cutEl.classList.toggle('enemy', unit.team === 'enemy');
+  $('cutInKicker').textContent = isDefense ? `${unit.name.toUpperCase()} · GUARD SKILL` : `${unit.name.toUpperCase()} · SKILL ACTIVATED`;
+  $('cutInName').textContent = `✦ ${proc.skillName.toUpperCase()}!`;
+  $('cutInSub').textContent = proc.subText;
+  drawAnimePortrait($('cutInPortrait'), unit, isLeft ? 1 : -1);
+
+  cutEl.classList.add('show');
+  addLog(`✦ <b>${unit.name}</b> activates <b>${proc.skillName}</b>! (${proc.subText})`);
+  await pause(620);
+  cutEl.classList.remove('show');
+  await pause(110);
+}
+
+function calcProcAdjustedDmg(attacker, defender, mult, critMult, atkProc, defProc) {
+  const eq = getEquipped(attacker);
+  let baseDmg = calcForecastDmg(attacker, defender);
+  if (atkProc && atkProc.piercePct) {
+    const extraIgnore = Math.round(getEffDef(defender) * atkProc.piercePct);
+    baseDmg += extraIgnore;
+  }
+  if (atkProc && atkProc.bonusDefRatio) {
+    baseDmg += Math.round(getEffDef(attacker) * atkProc.bonusDefRatio);
+  }
+  let dmg = baseDmg * mult * critMult;
+  if (atkProc && atkProc.dmgMult) dmg *= atkProc.dmgMult;
+  if (defProc && defProc.dmgReduce) dmg *= (1 - defProc.dmgReduce);
+  return Math.max(1, Math.round(dmg));
+}
+
+function applyPostHitSkillRewards(attacker, defender, amount, atkProc, ax, ay, dx, dy) {
+  const ds = duelState;
+  let note = '';
+  if (!ds || !atkProc) return note;
+  if (atkProc.lifesteal && amount > 0 && alive(attacker)) {
+    const heal = Math.max(1, Math.round(amount * atkProc.lifesteal));
+    const before = attacker.hp;
+    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+    const actual = attacker.hp - before;
+    if (actual > 0) {
+      ds.floats.push({x: ax, y: ay - 56, text: `✦ +${actual} HP`, col: '#9ef5c0', t0: performance.now(), size: 20});
+      note += ` Healed +${actual} HP!`;
+    }
+  }
+  if (atkProc.statusEffect && alive(defender)) {
+    note += applySpellAndWeaponEffect(attacker, defender, {effect: atkProc.statusEffect, name: atkProc.skillName, isSpell: false}, amount, dx, dy, 1);
+  }
+  if (atkProc.rallyHeal && attacker.team === 'player') {
+    units.filter(al => al.team === 'player' && alive(al) && al.hp < al.maxHp).forEach(al => {
+      al.hp = Math.min(al.maxHp, al.hp + atkProc.rallyHeal);
+    });
+    note += ` Company +${atkProc.rallyHeal} HP!`;
+  }
+  return note;
+}
+
+function handleUnitDefeatedInDuel(attacker, defender, isLeft, ax, ay, dx, dy) {
+  const ds = duelState;
+  const dRig = isLeft ? ds.rightRig : ds.leftRig;
+  dRig.pose = 'defeat';
+  if (isLeft) ds.rightAlpha = 0.35; else ds.leftAlpha = 0.35;
+  if (attacker.team === 'player') addSummonCharge(20);
+  if (defender.isBoss) {
+    ds.floats.push({x: dx, y: dy - 84, text: '♛ BOSS SLAIN!', col: '#ffe078', t0: performance.now(), size: 26});
+    units.filter(al => al.team === 'player' && alive(al)).forEach(al => {
+      const healAmt = Math.min(4, al.maxHp - al.hp);
+      if (healAmt > 0) {
+        al.hp += healAmt;
+        mapAnims.push({type: 'heal', x: al.x, y: al.y, t0: performance.now(), dur: 820});
+        mapAnims.push({type: 'float', x: al.x, y: al.y, text: `+${healAmt} HP`, color: '#ffe58f', t0: performance.now(), dur: 940});
+      }
+    });
+    updateDuelBars(ds.left, ds.right);
+    addLog(`♛ <b>BOSS SLAIN!</b> <b>${defender.name}</b> has fallen — company rallies (+4 HP)!`);
+    toast(`♛ ${defender.name} slain! Company +4 HP!`);
+  }
+  if (attacker.skill && attacker.skill.id === 'gale_surge' && alive(attacker)) {
+    attacker.hp = Math.min(attacker.maxHp, attacker.hp + 5);
+    attacker.bonusDef = 2;
+    ds.floats.push({x: ax, y: ay - 54, text: 'GALE SURGE +5 HP', col: '#9ef5c0', t0: performance.now(), size: 16});
+    updateDuelBars(ds.left, ds.right);
+  } else if (attacker.skill && attacker.skill.id === 'astral_chorus') {
+    triggerAstralChorus(attacker);
+  }
+}
+
+/* TRUE CHAINED PHYSICAL COMBO ENGINE — Swings flow seamlessly hit-to-hit with ZERO retreat/reset! */
+async function performPhysicalComboChain(attacker, defender, hits, atkProc = null, defProc = null) {
+  const ds = duelState;
+  const isLeft = attacker === ds.left;
+  const eq = getEquipped(attacker);
+  const canvas = $('duelCanvas');
+  const w = canvas.getBoundingClientRect().width || 680;
+  const h = canvas.getBoundingClientRect().height || 380;
+  const ax = isLeft ? w * 0.26 : w * 0.74;
+  const dx = isLeft ? w * 0.74 : w * 0.26;
+  const ay = h * 0.72, dy = h * 0.72, groundY = h * 0.82;
+  const dir = isLeft ? 1 : -1;
+  const aRig = isLeft ? ds.leftRig : ds.rightRig;
+  const dRig = isLeft ? ds.rightRig : ds.leftRig;
+
+  const isRanged = ['arrow', 'thrown_spear', 'thrown_axe', 'thrown_knife', 'wave'].includes(eq.fx);
+  const isLance = eq.fx === 'thrust' || attacker.weapon === 'lance';
+  const isAxe = eq.fx === 'cleave' || attacker.weapon === 'axe';
+  const lungeX = (dx - ax) * 0.64;
+  const comboMults = [0.95, 0.52, 0.58, 0.65, 0.90];
+  const guardPose = getDefenderGuardPose(defender);
+
+  // Weapon-specific 5-step continuous martial-arts chain sequences!
+  const swordChain = [
+    {pose:'sword_sweep',    fx:'slash',          arc:16, dur:125, xOff:-4},
+    {pose:'combo_slash_up', fx:'slash_up',       arc:10, dur:110, xOff:12},
+    {pose:'combo_spin',     fx:'slash_spin',     arc:18, dur:115, xOff:4},
+    {pose:'combo_aerial',   fx:'slash',          arc:48, dur:135, xOff:16},
+    {pose:'combo_finisher', fx:'slash_finisher', arc:28, dur:145, xOff:26}
+  ];
+  const lanceChain = [
+    {pose:'lance_thrust',   fx:'thrust',         arc:8,  dur:120, xOff:6},
+    {pose:'lance_sweep',    fx:'lance_sweep',    arc:6,  dur:110, xOff:-2},
+    {pose:'combo_spin',     fx:'thrust',         arc:14, dur:110, xOff:12},
+    {pose:'combo_aerial',   fx:'thrust',         arc:42, dur:130, xOff:18},
+    {pose:'combo_finisher', fx:'slash_finisher', arc:24, dur:145, xOff:26}
+  ];
+  const axeChain = [
+    {pose:'axe_slam',       fx:'cleave',         arc:30, dur:135, xOff:0},
+    {pose:'axe_reverse',    fx:'cleave_rev',     arc:10, dur:120, xOff:10},
+    {pose:'combo_spin',     fx:'cleave',         arc:16, dur:120, xOff:4},
+    {pose:'combo_aerial',   fx:'cleave',         arc:52, dur:140, xOff:14},
+    {pose:'combo_finisher', fx:'slash_finisher', arc:34, dur:150, xOff:22}
+  ];
+  const chainMoves = isAxe ? axeChain : isLance ? lanceChain : swordChain;
+
+  // 1) SINGLE OPENING APPROACH INTO STRIKE POSITION!
+  if (!isRanged) {
+    if (attacker.fly) {
+      await animateFighterMotion(isLeft, 0, lungeX * 0.82, 0, -28, 22, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 160, true, 1);
+    } else {
+      spawnDuelDust(ax, groundY, dir, 6);
+      await animateFighterMotion(isLeft, 0, lungeX * 0.85, 0, 0, attacker.horse ? 18 : 10, 'dash', 165, true, 1);
+      spawnDuelDust(ax + lungeX * 0.82, groundY, dir, 5);
+    }
+  } else {
+    spawnDuelDust(ax, groundY, -dir, 4);
+    await animateFighterMotion(isLeft, 0, -dir * 18, 0, 0, 8, eq.fx === 'arrow' ? 'bow_draw' : 'sword_windup', 130, true, 1);
+  }
+
+  let appliedProcReward = false;
+
+  // 2) SEAMLESSLY CHAIN EVERY LANDED SWING BACK-TO-BACK!
+  for (let i = 0; i < hits.length && alive(defender); i++) {
+    const hit = hits[i];
+    const isCrit = hit.outcome === 'crit';
+    const isFinal = (i === hits.length - 1);
+    const stepNum = i + 1;
+    const hitMult = comboMults[i] || 0.65;
+
+    if (alive(defender)) {
+      dRig.pose = guardPose;
+      dRig.poseT = 1;
+      dRig.guardFlash = 1;
+    }
+
+    if (isRanged) {
+      if (eq.fx === 'arrow') SFX.bow(); else SFX.slash();
+      if (isCrit || stepNum >= 3) ds.speedLines = 1;
+      const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
+      const hop = stepNum >= 4 ? 34 : stepNum === 3 ? 20 : 6;
+      const nextX = stepNum % 2 === 0 ? -dir * 26 : dir * 10;
+      await animateFighterMotion(isLeft, curX, nextX, 0, 0, hop, eq.fx === 'arrow' ? 'bow_draw' : 'throw_hurl', 95, true, stepNum);
+      ds.fx = {kind: eq.fx, tier: isFinal && hits.length >= 4 ? 3 : 1, fromX: ax + dir * 36, fromY: ay - 22 - hop * 0.4, toX: dx, toY: dy - 18, t0: performance.now(), dur: 170};
+      await pause(155);
+      ds.fx = null;
+    } else {
+      // Pick finisher move on a 3+ hit final strike for dramatic punctuation!
+      const move = (isFinal && hits.length >= 3) ? chainMoves[4] : chainMoves[i % 4];
+      SFX.slash();
+      if (isCrit || isFinal && hits.length >= 3) ds.speedLines = 1;
+      const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
+      const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
+      const tx = lungeX + dir * move.xOff;
+      // Flow directly from current follow-through into next chained swing!
+      ds.fx = {kind: move.fx, fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep: stepNum, t0: performance.now(), dur: move.dur + 45};
+      await animateFighterMotion(isLeft, curX, tx, curY, 0, move.arc, move.pose, move.dur, true, stepNum);
+    }
+
+    // Dodge check (skills like Hawkeye/Deadeye guarantee hit!)
+    const dodgeChance = (atkProc && atkProc.guaranteedHit) ? 0 : calcDodgeChance(defender, attacker);
+    const dodged = Math.random() < dodgeChance;
+    if (dodged) {
+      SFX.miss();
+      ds.floats.push({x: dx, y: dy - 42, text: 'MISS!', col: '#d8e3e0', t0: performance.now(), size: 22});
+    } else {
+      const critMult = isCrit ? (eq.effect === 'crit_edge' ? 1.8 : 1.5) : 1;
+      const amount = calcProcAdjustedDmg(attacker, defender, hitMult, critMult, i === 0 || isFinal ? atkProc : null, defProc);
+      defender.hp = Math.max(0, defender.hp - amount);
+
+      // Update Star Ocean 2 R top-left HIT / DAMAGE counter & Summon Crystal Gauge!
+      ds.comboHits = (ds.comboHits || 0) + 1;
+      ds.comboDmg = (ds.comboDmg || 0) + amount;
+      ds.comboT0 = performance.now();
+      if (attacker.team === 'player') addSummonCharge(isCrit ? 20 : 12);
+
+      if (isCrit || (isFinal && hits.length >= 4)) { SFX.crit(); ds.speedLines = 1; } else SFX.hit();
+      ds.shake = isFinal ? (isCrit ? 18 : 12) : (isCrit ? 12 : 7);
+      if (isLeft) ds.rightFlash = 1; else ds.leftFlash = 1;
+
+      spawnSpellImpactParticles(isFinal && hits.length >= 3 ? 'cleave' : (eq.fx || 'slash'), dx, dy - 16, ax, ay - 22, 1);
+      spawnDuelSparks(dx, dy - 16, isCrit || atkProc ? '#ffd86b' : '#fff0c2', isCrit || isFinal ? 20 : 10);
+      spawnDuelDust(dx, groundY, -dir, isFinal ? 6 : 3);
+
+      ds.floats.push({
+        x: dx + (i % 2 === 0 ? -1 : 1) * (10 + (i % 3) * 8), y: dy - 42 - (i % 3) * 16,
+        text: String(amount),
+        badge: isCrit ? 'CRITICAL!' : (atkProc && i === 0 ? 'SKILL!' : ''),
+        kind: (isCrit || (atkProc && isFinal)) ? 'crit' : 'dmg',
+        col: isCrit ? '#ffd85e' : '#ff9180',
+        t0: performance.now(),
+        dur: 1120,
+        size: isCrit || isFinal ? 42 : 34
+      });
+
+      let extraNote = '';
+      if (i === 0 || eq.effect === 'drain') {
+        extraNote += applySpellAndWeaponEffect(attacker, defender, eq, amount, dx, dy, 1);
+      }
+      if (atkProc && !appliedProcReward) {
+        appliedProcReward = true;
+        extraNote += applyPostHitSkillRewards(attacker, defender, amount, atkProc, ax, ay, dx, dy);
+      }
+      $('duelMessage').textContent = (hits.length > 1
+        ? `${attacker.name} chains Hit ${stepNum}/${hits.length} (${ds.comboDmg} total DMG)!`
+        : `${attacker.name} strikes ${defender.name} for ${amount} damage!`) + extraNote;
+      updateDuelBars(ds.left, ds.right);
+
+      // Tight stagger in-place mid-chain; dramatic knockback recoil on final hit or KO!
+      const recoilDist = (isFinal || !alive(defender)) ? (isCrit ? 32 : 20) : 10;
+      const recoilDur = (isFinal || !alive(defender)) ? 115 : 65;
+      const recoilPose = (defProc && alive(defender)) ? guardPose : 'hit';
+      await animateFighterMotion(!isLeft, isLeft ? ds.rightOffsetX : ds.leftOffsetX, dir * recoilDist, 0, 0, isFinal ? 8 : 2, recoilPose, recoilDur, false);
+      ds.leftFlash = 0; ds.rightFlash = 0;
+
+      if (defender.hp <= 0) {
+        handleUnitDefeatedInDuel(attacker, defender, isLeft, ax, ay, dx, dy);
+        break;
+      }
+    }
+    ds.fx = null;
+  }
+
+  // 3) Recover defender & cleanly flip attacker back to starting mark ONCE at end of chain!
+  if (alive(defender)) {
+    const dCurX = isLeft ? ds.rightOffsetX : ds.leftOffsetX;
+    if (Math.abs(dCurX) > 2) await animateFighterMotion(!isLeft, dCurX, 0, 0, 0, 4, 'dash', 100, false);
+    dRig.pose = 'idle';
+  }
+  const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
+  const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
+  if (Math.abs(curX) > 2 || Math.abs(curY) > 2) {
+    await animateFighterMotion(isLeft, curX, 0, curY, 0, 26, 'evade_flip', 195, false);
+    spawnDuelDust(ax, groundY, -dir, 4);
+  }
+  aRig.pose = 'idle';
+}
+
+async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, forceMiss = false, comboStep = 1, keepForward = false, spellTier = 1, critBonusMult = 1, atkProc = null, defProc = null) {
   const ds = duelState;
   const isLeft = attacker === ds.left;
   const eq = getEquipped(attacker);
@@ -5702,7 +6949,6 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
   const startOffX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
   const startOffY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
 
-  // Defender raises weapon-specific guard / parry / shield / arcane ward as strike approaches!
   const guardPose = getDefenderGuardPose(defender);
   const raiseDefenderGuard = () => {
     if (!alive(defender)) return;
@@ -5735,7 +6981,7 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
   } else if (isRangedThrow) {
     spawnDuelDust(ax, groundY, -dir, 4);
     const drawPose = eq.fx === 'arrow' ? 'bow_draw' : 'sword_windup';
-    await animateFighterMotion(isLeft, startOffX, -dir * 22, startOffY, -8, 10, drawPose, comboStep === 1 ? 165 : 105, true, comboStep);
+    await animateFighterMotion(isLeft, startOffX, -dir * 22, startOffY, -8, 10, drawPose, 165, true, comboStep);
     if (eq.fx === 'arrow') SFX.bow(); else SFX.slash();
     raiseDefenderGuard();
     await animateFighterMotion(isLeft, -dir * 22, dir * 18, -8, 0, 6, eq.fx === 'arrow' ? 'bow_draw' : 'throw_hurl', 110, true, comboStep);
@@ -5743,51 +6989,43 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
     await pause(245);
     ds.fx = null;
   } else {
-    // Distinct Melee Moves by Weapon Class (Sword Sweep / Lance Thrust / Axe Overhead Slam)!
     const lungeX = (dx - ax) * 0.62;
     const isLance = eq.fx === 'thrust' || attacker.weapon === 'lance';
     const isAxe = eq.fx === 'cleave' || attacker.weapon === 'axe';
 
-    if (comboStep === 1) {
-      if (attacker.fly) {
-        await animateFighterMotion(isLeft, startOffX, -dir * 26, startOffY, -44, 16, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 145, true, comboStep);
-      } else {
-        spawnDuelDust(ax, groundY, dir, 5);
-        await animateFighterMotion(isLeft, startOffX, -dir * 20, startOffY, 0, 0, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 120, false, comboStep);
-        await animateFighterMotion(isLeft, -dir * 20, lungeX * 0.72, 0, 0, attacker.horse ? 18 : 8, 'dash', 170, true, comboStep);
-        spawnDuelDust(ax + lungeX * 0.68, groundY, dir, 5);
-      }
+    if (attacker.fly) {
+      await animateFighterMotion(isLeft, startOffX, -dir * 26, startOffY, -44, 16, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 145, true, comboStep);
+    } else {
+      spawnDuelDust(ax, groundY, dir, 5);
+      await animateFighterMotion(isLeft, startOffX, -dir * 20, startOffY, 0, 0, isAxe ? 'axe_hoist' : isLance ? 'lance_coil' : 'sword_windup', 120, false, comboStep);
+      await animateFighterMotion(isLeft, -dir * 20, lungeX * 0.72, 0, 0, attacker.horse ? 18 : 8, 'dash', 170, true, comboStep);
+      spawnDuelDust(ax + lungeX * 0.68, groundY, dir, 5);
     }
 
     SFX.slash();
-    if (isCrit || comboStep >= 3) ds.speedLines = 1;
+    if (isCrit || atkProc) ds.speedLines = 1;
     raiseDefenderGuard();
 
-    const targetX = lungeX + (comboStep % 2 === 0 ? dir * 14 : -dir * 4);
+    const targetX = lungeX - dir * 4;
     const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
     const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
 
     if (isAxe) {
-      const slamArc = comboStep >= 3 ? 58 : 38;
-      await animateFighterMotion(isLeft, curX, curX + dir * 10, curY, -14, 16, 'axe_hoist', 110, true, comboStep);
-      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, slamArc, 'axe_slam', 145, true, comboStep);
+      await animateFighterMotion(isLeft, curX, curX + dir * 10, curY, -14, 16, 'axe_hoist', 105, true, comboStep);
+      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, 38, 'axe_slam', 145, true, comboStep);
       ds.fx = {kind: 'cleave', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 190};
     } else if (isLance) {
       await animateFighterMotion(isLeft, curX, curX - dir * 12, curY, 0, 4, 'lance_coil', 90, false, comboStep);
-      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX + dir * 10, 0, 0, comboStep >= 3 ? 32 : 8, 'lance_thrust', 130, true, comboStep);
+      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX + dir * 10, 0, 0, 8, 'lance_thrust', 130, true, comboStep);
       ds.fx = {kind: 'thrust', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 185};
     } else {
-      const hopArc = comboStep === 5 ? 58 : comboStep === 3 ? 40 : attacker.fly ? 18 : 20;
-      if (comboStep >= 3) {
-        await animateFighterMotion(isLeft, curX, targetX, curY, 0, hopArc, 'leap', 140, true, comboStep);
-      }
-      await animateFighterMotion(isLeft, isLeft ? ds.leftOffsetX : ds.rightOffsetX, targetX, isLeft ? ds.leftOffsetY : ds.rightOffsetY, 0, comboStep < 3 ? hopArc : 6, 'sword_sweep', 130, true, comboStep);
+      await animateFighterMotion(isLeft, curX, targetX, curY, 0, attacker.fly ? 18 : 20, 'sword_sweep', 130, true, comboStep);
       ds.fx = {kind: 'slash', fromX: ax, fromY: ay, toX: dx, toY: dy, comboStep, t0: performance.now(), dur: 185};
     }
   }
 
-  // Dodge check (Talia's Deadeye Focus ignores forest dodge!)
-  const dodged = forceMiss || Math.random() < calcDodgeChance(defender, attacker);
+  const dodgeChance = (atkProc && atkProc.guaranteedHit) ? 0 : calcDodgeChance(defender, attacker);
+  const dodged = forceMiss || Math.random() < dodgeChance;
   if (dodged) {
     SFX.miss();
     spawnDuelDust(dx, groundY, -dir, 5);
@@ -5800,36 +7038,44 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
     await animateFighterMotion(!isLeft, dir * 40, 0, 0, 0, 8, 'dash', 135, false);
     dRig.pose = 'idle';
   } else {
-    const baseDmg = calcForecastDmg(attacker, defender);
     const critMult = isSpell ? critBonusMult : (isCrit ? (eq.effect === 'crit_edge' ? 1.8 : 1.5) : 1);
-    const amount = Math.max(1, Math.round(baseDmg * mult * critMult));
+    const amount = calcProcAdjustedDmg(attacker, defender, mult, critMult, atkProc, defProc);
     defender.hp = Math.max(0, defender.hp - amount);
 
-    if (isCrit || (isSpell && spellTier >= 3)) { SFX.crit(); ds.speedLines = 1; } else SFX.hit();
-    ds.shake = isSpell ? (8 + spellTier * 3) : (isCrit ? 16 : eq.fx === 'cleave' ? 12 : 8);
+    ds.comboHits = (ds.comboHits || 0) + 1;
+    ds.comboDmg = (ds.comboDmg || 0) + amount;
+    ds.comboT0 = performance.now();
+    ds.comboTeam = attacker.team;
+    if (attacker.team === 'player') {
+      addSummonCharge(isSpell ? (14 + spellTier * 6) : 15);
+    }
+
+    if (isCrit || atkProc || (isSpell && spellTier >= 3)) { SFX.crit(); ds.speedLines = 1; } else SFX.hit();
+    ds.shake = isSpell ? (8 + spellTier * 3) : (isCrit || atkProc ? 16 : eq.fx === 'cleave' ? 12 : 8);
     if (isLeft) ds.rightFlash = 1; else ds.leftFlash = 1;
 
-    // Rich lightweight particle impact burst scaled by spellTier!
     spawnSpellImpactParticles(eq.fx || 'slash', dx, dy - 16, ax, ay - 22, isSpell ? spellTier : 1);
-    const sparkCol = eq.fx === 'frost' ? '#9be8ff' : eq.fx === 'lightning' ? '#fff07a' : eq.fx === 'dark' ? '#d49cff' : isCrit ? '#ffcf5c' : '#fff0c2';
-    spawnDuelSparks(dx, dy - 16, sparkCol, isCrit || spellTier >= 3 ? 22 : 12);
+    const sparkCol = atkProc ? atkProc.col : eq.fx === 'frost' ? '#9be8ff' : eq.fx === 'lightning' ? '#fff07a' : eq.fx === 'dark' ? '#d49cff' : isCrit ? '#ffcf5c' : '#fff0c2';
+    spawnDuelSparks(dx, dy - 16, sparkCol, isCrit || atkProc || spellTier >= 3 ? 22 : 12);
     spawnDuelDust(dx, groundY, -dir, 5);
 
-    const floatLabel = isSpell && spellTier >= 2
-      ? `TIER ${SPELL_TIER_ROMAN[spellTier]} -${amount}!`
-      : isCrit ? `CRIT -${amount}!` : `-${amount}`;
+    const floatBadge = isSpell && spellTier >= 2
+      ? `TIER ${SPELL_TIER_ROMAN[spellTier]}`
+      : atkProc ? 'SKILL!' : isCrit ? 'CRITICAL!' : '';
+    const isBig = isCrit || !!atkProc || (isSpell && spellTier >= 3);
     ds.floats.push({
       x: dx, y: dy - 44,
-      text: floatLabel,
-      col: (isCrit || spellTier >= 3) ? '#ffd85e' : '#ff9180',
+      text: String(amount),
+      badge: floatBadge,
+      kind: isBig ? 'crit' : 'dmg',
+      col: isBig ? '#ffd85e' : '#ff9180',
       t0: performance.now(),
-      size: (isCrit || spellTier >= 3) ? 30 : 26
+      dur: 1120,
+      size: isBig ? 44 : 36
     });
 
-    let extraNote = '';
-    if (comboStep === 1 || eq.effect === 'drain') {
-      extraNote = applySpellAndWeaponEffect(attacker, defender, eq, amount, dx, dy, isSpell ? spellTier : 1);
-    }
+    let extraNote = applySpellAndWeaponEffect(attacker, defender, eq, amount, dx, dy, isSpell ? spellTier : 1);
+    if (atkProc) extraNote += applyPostHitSkillRewards(attacker, defender, amount, atkProc, ax, ay, dx, dy);
 
     const suffixArr = SPELL_TIER_SUFFIX[eq.fx] || [];
     const castName = isSpell && spellTier >= 2
@@ -5842,35 +7088,11 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
         : `${attacker.name} strikes ${defender.name} for ${amount} damage!`) + extraNote;
     updateDuelBars(ds.left, ds.right);
 
-    // Defender recoil (heavy knights/shield bearers slide back holding guard briefly, others stagger!)
-    const recoilPose = (guardPose === 'guard_shield' && !isCrit && spellTier < 3 && alive(defender)) ? 'guard_shield' : 'hit';
+    const recoilPose = ((guardPose === 'guard_shield' || defProc) && alive(defender)) ? guardPose : 'hit';
     await animateFighterMotion(!isLeft, 0, dir * (isCrit || spellTier >= 3 ? 28 : 16), 0, 0, recoilPose === 'guard_shield' ? 2 : 8, recoilPose, 120, false);
     ds.leftFlash = 0; ds.rightFlash = 0;
     if (defender.hp <= 0) {
-      dRig.pose = 'defeat';
-      if (isLeft) ds.rightAlpha = 0.35; else ds.leftAlpha = 0.35;
-      if (defender.isBoss) {
-        duelState.floats.push({x: dx, y: dy - 84, text: '♛ BOSS SLAIN!', col: '#ffe078', t0: performance.now(), size: 26});
-        units.filter(al => al.team === 'player' && alive(al)).forEach(al => {
-          const healAmt = Math.min(4, al.maxHp - al.hp);
-          if (healAmt > 0) {
-            al.hp += healAmt;
-            mapAnims.push({type: 'heal', x: al.x, y: al.y, t0: performance.now(), dur: 820});
-            mapAnims.push({type: 'float', x: al.x, y: al.y, text: `+${healAmt} HP`, color: '#ffe58f', t0: performance.now(), dur: 940});
-          }
-        });
-        updateDuelBars(ds.left, ds.right);
-        addLog(`♛ <b>BOSS SLAIN!</b> <b>${defender.name}</b> has fallen — company rallies (+4 HP)!`);
-        toast(`♛ ${defender.name} slain! Company +4 HP!`);
-      }
-      if (attacker.skill && attacker.skill.id === 'gale_surge' && alive(attacker)) {
-        attacker.hp = Math.min(attacker.maxHp, attacker.hp + 5);
-        attacker.bonusDef = 2;
-        duelState.floats.push({x: ax, y: ay - 54, text: 'GALE SURGE +5 HP', col: '#9ef5c0', t0: performance.now(), size: 16});
-        updateDuelBars(ds.left, ds.right);
-      } else if (attacker.skill && attacker.skill.id === 'astral_chorus') {
-        triggerAstralChorus(attacker);
-      }
+      handleUnitDefeatedInDuel(attacker, defender, isLeft, ax, ay, dx, dy);
     } else {
       await animateFighterMotion(!isLeft, dir * (isCrit || spellTier >= 3 ? 28 : 16), 0, 0, 0, 4, 'dash', 110, false);
       dRig.pose = 'idle';
@@ -5879,19 +7101,13 @@ async function performDuelStrike(attacker, defender, mult = 1, isCrit = false, f
 
   ds.fx = null;
 
-  // Return attacker smoothly back to starting stance
-  if (!keepForward || isSpell || isRangedThrow || forceMiss || !alive(defender)) {
-    const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
-    const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
-    if (Math.abs(curX) > 2 || Math.abs(curY) > 2) {
-      await animateFighterMotion(isLeft, curX, 0, curY, 0, isSpell ? 0 : 24, isSpell ? 'idle' : 'evade_flip', 190, false);
-      spawnDuelDust(ax, groundY, -dir, 3);
-    }
-    aRig.pose = 'idle';
-  } else {
-    const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
-    await animateFighterMotion(isLeft, curX, curX - dir * 24, 0, 0, 10, 'sword_windup', 110, false);
+  const curX = isLeft ? ds.leftOffsetX : ds.rightOffsetX;
+  const curY = isLeft ? ds.leftOffsetY : ds.rightOffsetY;
+  if (Math.abs(curX) > 2 || Math.abs(curY) > 2) {
+    await animateFighterMotion(isLeft, curX, 0, curY, 0, isSpell ? 0 : 24, isSpell ? 'idle' : 'evade_flip', 190, false);
+    spawnDuelDust(ax, groundY, -dir, 3);
   }
+  aRig.pose = 'idle';
 }
 
 async function runCombatDuel(attacker, defender) {
@@ -5902,75 +7118,86 @@ async function runCombatDuel(attacker, defender) {
     left, right,
     leftOffsetX: 0, leftOffsetY: 0, leftFlash: 0, leftAlpha: 1,
     rightOffsetX: 0, rightOffsetY: 0, rightFlash: 0, rightAlpha: 1,
-    leftRig: {pose: 'idle', poseT: 0, stride: 0, comboStep: 1, guardFlash: 0},
-    rightRig: {pose: 'idle', poseT: 0, stride: 0, comboStep: 1, guardFlash: 0},
+    leftRig: {pose: 'idle', poseT: 0, stride: 0, comboStep: 1, guardFlash: 0, skillGlow: 0, skillGlowCol: '#ffd86b'},
+    rightRig: {pose: 'idle', poseT: 0, stride: 0, comboStep: 1, guardFlash: 0, skillGlow: 0, skillGlowCol: '#ff7864'},
     inForest: terrain[defender.y][defender.x] === 'forest' || terrain[attacker.y][attacker.x] === 'forest',
+    comboHits: 0, comboDmg: 0, comboDisplayDmg: 0, comboT0: 0, comboTeam: attacker.team,
     fx: null, castAura: null, sparks: [], particles: [], shockwaves: [], dust: [], trails: [], floats: [], shake: 0, speedLines: 0, ring: null
   };
   openDuelHUD(attacker, defender);
   const eq = getEquipped(attacker);
   $('duelMessage').textContent = `${attacker.name} engages ${defender.name} with ${eq.name}!`;
-  await pause(220);
+  await pause(200);
 
   if (combatMode === 'ring' && attacker.team === 'player') {
-    // RING FIRST (up to 5 continuous sweeps!), THEN EXECUTE ALL LANDED STRIKES OR EMPOWERED SPELL!
     $('duelMessage').textContent = eq.isSpell
       ? `Sweep the Judgement Ring (up to 5×) to power up ${eq.name}!`
-      : `Sweep the Judgement Ring (up to 5×) to build ${attacker.name}'s combo!`;
+      : `Sweep the Judgement Ring (up to 5×) to build ${attacker.name}'s chain combo!`;
 
     const seq = await startJudgementRingSequence(attacker);
     const hits = seq.hits || [];
 
     if (hits.length === 0) {
-      // Missed on Sweep 1 -> 0 successful hits: execute a single whiffed attempt!
       duelState.castAura = null;
       await performDuelStrike(attacker, defender, 1, false, true, 1, false, 1, 1);
-    } else if (eq.isSpell) {
-      // MAGES: All successful sweeps (1..5) power up ONE grand, escalating spell!
-      const tier = Math.min(5, hits.length);
-      const critCount = hits.filter(h => h.outcome === 'crit').length;
-      const tierMult = SPELL_TIER_MULTS[tier] || 1;
-      const critSurge = 1 + critCount * 0.25;
-      const suffixArr = SPELL_TIER_SUFFIX[eq.fx] || [];
-      const spellTitle = tier >= 2 ? `${eq.name} ${SPELL_TIER_ROMAN[tier]}${suffixArr[tier] || ''}` : eq.name;
-      $('duelMessage').textContent = `${attacker.name} unleashes ${spellTitle}! (${tier}× Ring Power${critCount ? ` · +${critCount} Strike Surge` : ''})`;
-      await pause(120);
-      await performDuelStrike(attacker, defender, tierMult, critCount > 0, false, 1, false, tier, critSurge);
     } else {
-      // PHYSICAL HEROES: Execute a rapid combo with the exact number of successful strikes!
-      const comboMults = [1.0, 0.55, 0.60, 0.65, 0.85];
-      $('duelMessage').textContent = hits.length > 1
-        ? `${attacker.name} unleashes a ${hits.length}-hit combo!`
-        : `${attacker.name} moves in to strike!`;
-      await pause(90);
-      for (let i = 0; i < hits.length && alive(defender); i++) {
-        const hit = hits[i];
-        const hitMult = comboMults[i] || 0.65;
-        const moreHits = (i + 1) < hits.length;
-        await performDuelStrike(attacker, defender, hitMult, hit.outcome === 'crit', false, i + 1, moreHits, 1, 1);
-        if (!alive(defender)) break;
-        if (moreHits) await pause(65);
+      const critCount = hits.filter(h => h.outcome === 'crit').length;
+      const atkProc = rollBattleSkillProc(attacker, 'attack', defender, critCount > 0 ? 0.18 : 0.05);
+      const defProc = rollBattleSkillProc(defender, 'defend', attacker, 0);
+      if (atkProc) await triggerSkillCutIn(attacker, atkProc, false);
+      if (defProc) await triggerSkillCutIn(defender, defProc, true);
+
+      if (eq.isSpell) {
+        const tier = Math.min(5, hits.length);
+        const tierMult = SPELL_TIER_MULTS[tier] || 1;
+        const critSurge = 1 + critCount * 0.25;
+        const suffixArr = SPELL_TIER_SUFFIX[eq.fx] || [];
+        const spellTitle = tier >= 2 ? `${eq.name} ${SPELL_TIER_ROMAN[tier]}${suffixArr[tier] || ''}` : eq.name;
+        $('duelMessage').textContent = `${attacker.name} unleashes ${spellTitle}! (${tier}× Ring Power${critCount ? ` · +${critCount} Strike Surge` : ''})`;
+        await pause(100);
+        await performDuelStrike(attacker, defender, tierMult, critCount > 0, false, 1, false, tier, critSurge, atkProc, defProc);
+      } else {
+        $('duelMessage').textContent = hits.length > 1
+          ? `${attacker.name} unleashes a fluid ${hits.length}-hit combo chain!`
+          : `${attacker.name} lunges in to strike!`;
+        await performPhysicalComboChain(attacker, defender, hits, atkProc, defProc);
       }
-      if (duelState && (Math.abs(duelState.leftOffsetX) > 2 || Math.abs(duelState.leftOffsetY) > 2)) {
-        await animateFighterMotion(true, duelState.leftOffsetX, 0, duelState.leftOffsetY, 0, 22, 'evade_flip', 180, false);
-        duelState.leftRig.pose = 'idle';
-      }
+      duelState.leftRig.skillGlow = 0;
+      duelState.rightRig.skillGlow = 0;
     }
   } else {
-    await performDuelStrike(attacker, defender, 1, false, false, 1, false, 1, 1);
+    const atkProc = rollBattleSkillProc(attacker, 'attack', defender, 0);
+    const defProc = rollBattleSkillProc(defender, 'defend', attacker, 0);
+    if (atkProc) await triggerSkillCutIn(attacker, atkProc, false);
+    if (defProc) await triggerSkillCutIn(defender, defProc, true);
+    await performDuelStrike(attacker, defender, 1, false, false, 1, false, 1, 1, atkProc, defProc);
+    duelState.leftRig.skillGlow = 0;
+    duelState.rightRig.skillGlow = 0;
   }
 
-  await pause(180);
+  await pause(280);
 
   // Counterattack — STRICT RULE: Dead units NEVER counterattack!
   if (alive(defender) && alive(attacker) && canReach(defender, attacker)) {
+    duelState.comboHits = 0;
+    duelState.comboDmg = 0;
+    duelState.comboDisplayDmg = 0;
+    duelState.comboT0 = 0;
+    duelState.comboTeam = defender.team;
     updateDuelForecast(defender, attacker);
     $('duelMessage').textContent = `${defender.name} counterattacks!`;
-    await pause(190);
-    await performDuelStrike(defender, attacker, 1, false, false, 1, false, 1, 1);
-    await pause(200);
+    const cAtkProc = rollBattleSkillProc(defender, 'attack', attacker, 0);
+    const cDefProc = rollBattleSkillProc(attacker, 'defend', defender, 0);
+    if (cAtkProc) await triggerSkillCutIn(defender, cAtkProc, false);
+    if (cDefProc) await triggerSkillCutIn(attacker, cDefProc, true);
+    await pause(140);
+    await performDuelStrike(defender, attacker, 1, false, false, 1, false, 1, 1, cAtkProc, cDefProc);
+    duelState.leftRig.skillGlow = 0;
+    duelState.rightRig.skillGlow = 0;
+    await pause(180);
   }
 
+  $('skillCutIn').classList.remove('show');
   $('duelOverlay').classList.remove('show');
   $('ringTapHint').classList.remove('show');
   duelState = null;
@@ -6203,6 +7430,7 @@ function spawnBattleUnits() {
 
 async function startBattle() {
   $('resultModal').classList.remove('show');
+  $('summonModal').classList.remove('show');
   generateMap();
   spawnBattleUnits();
   phase = 'player';
@@ -6212,6 +7440,8 @@ async function startBattle() {
   moveMap.clear();
   gameBusy = true;
   logItems = [];
+  summonCharge = 40;
+  addSummonCharge(0);
 
   const boss = units.find(u => u.team === 'enemy' && u.isBoss);
   const foeCount = units.filter(u => u.team === 'enemy').length;
@@ -6219,6 +7449,7 @@ async function startBattle() {
   $('mapName').innerHTML = `✧ ${activeTheme.name} <span class="map-mod-pill" title="${activeModifier.desc}">${activeModifier.icon} ${activeModifier.name}</span>`;
   addLog(`<b>Battle ${battleNum}</b> · <b>${activeTheme.name}</b> (${activeTheme.subtitle}) — ${foeCount} vs ${foeCount}!`);
   addLog(`${activeModifier.icon} <b>${activeModifier.name}:</b> ${activeModifier.desc}`);
+  addLog(`💎 <b>Summon Crystal</b> starts at 40% — claim the glowing Shrine (+40%) or fight to reach 100%!`);
   if (boss) {
     addLog(`♛ Map Boss: <b>${boss.name}</b> (${boss.affix ? `${boss.affix.name} · ` : ''}${boss.cls}) commands the northern dais!`);
   }
@@ -6303,13 +7534,14 @@ function renderBattleUI() {
         <div class="inspect-portrait"><canvas id="inspectPortraitCanvas" width="96" height="108"></canvas></div>
         <div class="inspect-name">
           <strong>${u.name}${nameBadge}</strong>
-          <small>${u.cls} · ${eq.name}${u.fly ? ' · Flying' : u.horse ? ' · Mounted' : ''}</small>
+          <small>${u.cls}${u.fly ? ' · Flying' : u.horse ? ' · Mounted' : ''}</small>
+          <div class="plate-equip ${eq.isSpell ? 'spell' : ''}" style="margin:3px 0 3px">${equipIconFor(eq)} ${eq.name}${eq.isSpell ? ' · SPELL' : ''}</div>
           <span class="inspect-terrain">${tLabel}</span>
           ${statusPillsHTML(u)}
         </div>
       </div>
       <div class="hp-track"><div class="hp-fill ${u.team === 'enemy' ? 'enemy' : ''} ${pct < 35 ? 'low' : ''}" style="width:${pct}%"></div></div>
-      <div class="hp-cap"><span>HP ${Math.max(0, u.hp)} / ${u.maxHp}</span><span>${!alive(u) ? 'FALLEN' : u.acted ? 'ACTED' : 'READY'}</span></div>
+      <div class="hp-cap"><span><span class="hp-lbl">HP</span><span class="hp-cur">${Math.max(0, u.hp)}</span><span class="hp-max">/${u.maxHp}</span></span><span>${!alive(u) ? 'FALLEN' : u.acted ? 'ACTED' : 'READY'}</span></div>
       <div class="stat-grid">
         <div class="stat-box"><b>${getEffAtk(u)}</b>ATK</div>
         <div class="stat-box"><b>${getEffDef(u)}</b>DEF</div>
@@ -6345,7 +7577,7 @@ function renderBattleUI() {
     lw.innerHTML = '';
   }
 
-  // Action Buttons
+  // Action Buttons & Summon Crystal Sync
   const actorHeal = actor ? getEffHeal(actor) : 0;
   const actorHealRng = actor ? getEffHealRange(actor) : 1;
   const hasEnemy = ready && actorHeal === 0 && units.some(e => alive(e) && e.team === 'enemy' && canReach(actor, e));
@@ -6356,12 +7588,97 @@ function renderBattleUI() {
   $('waitBtn').disabled = !ready;
   $('attackBtn').classList.toggle('active', mode === 'attack');
   $('healBtn').classList.toggle('active', mode === 'heal');
+  addSummonCharge(0);
   $('orderHint').textContent = !ready
     ? (phase === 'enemy' ? 'Foes acting...' : 'Select a ready hero')
     : mode === 'move' ? 'Drag hero to move'
     : mode === 'attack' ? 'Tap red enemy'
     : mode === 'heal' ? 'Tap injured ally'
     : 'Swap gear, Attack, or Wait';
+}
+
+function openSummonModal() {
+  if (summonCharge < 100 || phase !== 'player' || gameBusy || duelBusy) return;
+  SFX.click();
+  const bonus = Math.floor((battleNum - 1) * 1.5);
+  $('summonGrid').innerHTML = SUMMON_DEFS.map(s => `
+    <button class="summon-card" data-id="${s.id}" style="border-color:${s.col}66">
+      <strong>${s.icon} ${s.name} · ${s.title}</strong>
+      <small>${s.dmg + bonus} AoE DMG${s.heal ? ` · +${s.heal} Party HP` : ''} · ${s.status ? s.status.toUpperCase() : ''}</small>
+      <small style="opacity:0.86">${s.desc}</small>
+    </button>
+  `).join('');
+  $('summonGrid').querySelectorAll('.summon-card').forEach(btn => {
+    btn.onclick = () => invokeSummon(btn.dataset.id);
+  });
+  $('summonModal').classList.add('show');
+}
+
+async function invokeSummon(eidolonId) {
+  const eidolon = SUMMON_DEFS.find(s => s.id === eidolonId);
+  if (!eidolon || summonCharge < 100 || phase !== 'player' || gameBusy || duelBusy) return;
+  $('summonModal').classList.remove('show');
+  gameBusy = true;
+  summonCharge = 0;
+  addSummonCharge(0);
+  SFX.summon();
+  screenShake = 18;
+  await showPhaseBanner(`${eidolon.icon} ${eidolon.name.toUpperCase()}`, `SUMMON CRYSTAL · ${eidolon.title.toUpperCase()}`, false);
+
+  const dmg = eidolon.dmg + Math.floor((battleNum - 1) * 1.5);
+  const foes = units.filter(u => u.team === 'enemy' && alive(u));
+  let slainCount = 0;
+  let bossSlain = null;
+  const now = performance.now();
+
+  foes.forEach((f, idx) => {
+    f.hp = Math.max(0, f.hp - dmg);
+    if (eidolon.status && alive(f)) {
+      if (!f.statuses) f.statuses = {burn: 0, chill: 0, poison: 0, sunder: 0, weaken: 0};
+      f.statuses[eidolon.status] = Math.max(f.statuses[eidolon.status] || 0, 2);
+    }
+    mapAnims.push({type: 'hit', x: f.x, y: f.y, t0: now + idx * 45, dur: 760});
+    mapAnims.push({type: 'float', x: f.x, y: f.y, text: String(dmg), badge: `${eidolon.icon} ${eidolon.name.toUpperCase()}`, kind: 'crit', color: eidolon.col, t0: now + idx * 45, dur: 1120});
+    if (!alive(f)) {
+      slainCount++;
+      if (f.isBoss) bossSlain = f;
+    }
+  });
+
+  if (eidolon.heal > 0) {
+    units.filter(a => a.team === 'player' && alive(a)).forEach((a, idx) => {
+      const amt = Math.min(eidolon.heal, a.maxHp - a.hp);
+      if (amt > 0) {
+        a.hp += amt;
+        mapAnims.push({type: 'heal', x: a.x, y: a.y, t0: now + idx * 40, dur: 860});
+        mapAnims.push({type: 'float', x: a.x, y: a.y, text: `+${amt} HP`, color: '#9cf5b9', t0: now + idx * 40, dur: 980});
+      }
+    });
+  }
+
+  if (bossSlain) {
+    units.filter(al => al.team === 'player' && alive(al)).forEach(al => {
+      const healAmt = Math.min(4, al.maxHp - al.hp);
+      if (healAmt > 0) {
+        al.hp += healAmt;
+        mapAnims.push({type: 'float', x: al.x, y: al.y, text: `+${healAmt} HP`, color: '#ffe58f', t0: now + 260, dur: 940});
+      }
+    });
+    addLog(`♛ <b>BOSS SLAIN!</b> <b>${eidolon.name}</b> vanquishes ${bossSlain.name} — company rallies (+4 HP)!`);
+  }
+
+  addLog(`💎 <b>SUMMON: ${eidolon.name}!</b> Deals <b>${dmg} AoE DMG</b> to ${foes.length} foe${foes.length === 1 ? '' : 's'}${slainCount ? ` (${slainCount} defeated!)` : ''}${eidolon.heal ? ` & restores +${eidolon.heal} HP to all allies!` : '!'}`);
+  toast(`${eidolon.icon} ${eidolon.name} unleashed (${dmg} AoE DMG)!`);
+  await sleep(620);
+  gameBusy = false;
+  renderBattleUI();
+  if (!checkBattleEnd()) {
+    const cur = byId(selectedId);
+    if (!cur || !alive(cur) || cur.acted) {
+      const next = units.find(u => u.team === 'player' && alive(u) && !u.acted);
+      if (next) setSelection(next);
+    }
+  }
 }
 
 function updateForecastBar(target) {
@@ -6372,11 +7689,12 @@ function updateForecastBar(target) {
     return;
   }
   const eq = getEquipped(actor);
+  const foeEq = getEquipped(target);
   const dmg = calcForecastDmg(actor, target);
   const hit = Math.round((1 - calcDodgeChance(target, actor)) * 100);
   const willKill = target.hp - dmg <= 0;
   const counter = !willKill && canReach(target, actor);
-  bar.innerHTML = `<span>${actor.name} (${eq.name}) → ${target.name}</span><span>DMG <b>${dmg}</b></span><span>HIT <b>${hit}%</b></span>${counter ? `<span class="counter-tag">COUNTER ${calcForecastDmg(target, actor)}</span>` : '<span style="color:#8cd9a4">NO COUNTER</span>'}`;
+  bar.innerHTML = `<span>${actor.name} [${equipIconFor(eq)} ${eq.name}] → ${target.name} [${equipIconFor(foeEq)} ${foeEq.name}]</span><span>DMG <b>${dmg}</b></span><span>HIT <b>${hit}%</b></span>${counter ? `<span class="counter-tag">COUNTER ${calcForecastDmg(target, actor)}</span>` : '<span style="color:#8cd9a4">NO COUNTER</span>'}`;
   bar.classList.add('show');
 }
 
@@ -6415,6 +7733,16 @@ async function moveUnit(u, tx, ty) {
   moveMap.clear();
   await animateMoveAlongPath(u, path);
 
+  // Summon Crystal Shrine pickup on arrival!
+  if (u.team === 'player' && tileProps[ty] && tileProps[ty][tx] && tileProps[ty][tx].hasCrystal) {
+    tileProps[ty][tx].hasCrystal = false;
+    SFX.summon();
+    mapAnims.push({type: 'heal', x: tx, y: ty, t0: performance.now(), dur: 900});
+    mapAnims.push({type: 'float', x: tx, y: ty, text: '💎 +40% CRYSTAL!', color: '#7ef0ff', t0: performance.now(), dur: 1120});
+    addLog(`💎 <b>${u.name}</b> claims the Summon Crystal Shrine (+40% Charge)!`);
+    addSummonCharge(40);
+  }
+
   u.moved = true;
   inspectId = u.id;
   const canAtkNow = getEffHeal(u) === 0 && units.some(e => alive(e) && e.team === 'enemy' && canReach(u, e));
@@ -6446,6 +7774,7 @@ function healUnit(actor, target) {
   moveMap.clear();
   inspectId = target.id;
   SFX.heal();
+  addSummonCharge(14);
   mapAnims.push({type: 'heal', x: target.x, y: target.y, t0: performance.now(), dur: 760});
   mapAnims.push({type: 'float', x: target.x, y: target.y, text: `+${amt} HP`, color: '#9cf5b9', t0: performance.now(), dur: 900});
   addLog(`<b>${actor.name}</b> restores <b>${amt} HP</b> to ${target.name}.`);
@@ -6528,13 +7857,13 @@ async function tickUnitStatuses(u) {
   if (u.statuses.burn > 0) {
     dmg += 3;
     u.statuses.burn--;
-    mapAnims.push({type: 'float', x: u.x, y: u.y, text: '🔥 -3', color: '#ff944d', t0: performance.now(), dur: 820});
+    mapAnims.push({type: 'float', x: u.x, y: u.y, text: '3', badge: '🔥 BURN', kind: 'dmg', color: '#ff944d', t0: performance.now(), dur: 920});
     addLog(`🔥 <b>${u.name}</b> takes <b>3 Burn</b> damage.`);
   }
   if (u.statuses.poison > 0) {
     dmg += 3;
     u.statuses.poison--;
-    mapAnims.push({type: 'float', x: u.x, y: u.y, text: '☠ -3', color: '#8ff07f', t0: performance.now(), dur: 820});
+    mapAnims.push({type: 'float', x: u.x, y: u.y, text: '3', badge: '☠ POISON', kind: 'dmg', color: '#8ff07f', t0: performance.now(), dur: 920});
     addLog(`☠ <b>${u.name}</b> takes <b>3 Poison</b> damage.`);
   }
   if (dmg > 0) {
@@ -6761,13 +8090,14 @@ function resizeMapCanvas() {
   mapCanvas.width = Math.round(r.width * dpr);
   mapCanvas.height = Math.round(r.height * dpr);
   mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const scale = Math.min(r.width / 13.6, r.height / 10.7);
+  const baseScale = Math.min(r.width / 13.4, r.height / 10.5);
+  const scale = baseScale * mapZoom;
   mapGeom = {w: r.width, h: r.height, scale, cx: r.width * 0.5, cy: r.height * 0.51};
 }
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-  if (id === 'battleScreen') resizeMapCanvas();
+  if (id === 'battleScreen') requestAnimationFrame(resizeMapCanvas);
 }
 
 $('modeClassicBtn').onclick = () => { SFX.click(); setCombatMode('classic'); };
@@ -6793,14 +8123,14 @@ $('beginBtn').onclick = () => {
 
 $('quickPickBtn').onclick = () => {
   SFX.click();
-  selectedHeroIds = ['alden', 'sera', 'odette', 'celica', 'noel', 'kaede', 'soren'];
+  selectedHeroIds = ['alden', 'nyra', 'kenji', 'linnea', 'corvus', 'odette', 'celica'];
   renderDeployScreen();
   toast('Balanced 7-hero company selected!');
 };
 
 $('randomPickBtn').onclick = () => {
   SFX.click();
-  // Always keep Alden as Leader, then randomly draft 6 companions from the other 19 heroes!
+  // Always keep Alden as Leader, then randomly draft 6 companions from the other 23 heroes!
   const pool = HERO_DEFS.filter(h => h.id !== 'alden').map(h => h.id);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -6822,6 +8152,29 @@ $('deployBtn').onclick = () => {
 
 $('rotLeftBtn').onclick = () => { SFX.click(); camTargetAngle -= Math.PI / 2; };
 $('rotRightBtn').onclick = () => { SFX.click(); camTargetAngle += Math.PI / 2; };
+$('zoomOutBtn').onclick = () => {
+  SFX.click();
+  mapZoom = clamp(Math.round((mapZoom - 0.12) * 100) / 100, 0.78, 1.48);
+  resizeMapCanvas();
+  toast(`Field Zoom ${Math.round(mapZoom * 100)}%`);
+};
+$('zoomInBtn').onclick = () => {
+  SFX.click();
+  mapZoom = clamp(Math.round((mapZoom + 0.12) * 100) / 100, 0.78, 1.48);
+  resizeMapCanvas();
+  toast(`Field Zoom ${Math.round(mapZoom * 100)}%`);
+};
+$('expandFieldBtn').onclick = () => {
+  SFX.click();
+  fieldExpanded = !fieldExpanded;
+  $('battleLayout').classList.toggle('field-expanded', fieldExpanded);
+  $('expandFieldBtn').classList.toggle('active', fieldExpanded);
+  requestAnimationFrame(resizeMapCanvas);
+  setTimeout(resizeMapCanvas, 80);
+  toast(fieldExpanded ? 'Expanded Battlefield View' : 'Standard Tactical Split');
+};
+$('summonBtn').onclick = () => openSummonModal();
+$('closeSummonBtn').onclick = () => { SFX.click(); $('summonModal').classList.remove('show'); };
 
 $('attackBtn').onclick = () => {
   const actor = byId(selectedId);
@@ -6850,6 +8203,9 @@ $('waitBtn').onclick = () => {
 
 window.addEventListener('resize', resizeMapCanvas);
 window.addEventListener('orientationchange', () => setTimeout(resizeMapCanvas, 140));
+if (typeof ResizeObserver !== 'undefined' && $('mapWrap')) {
+  new ResizeObserver(() => resizeMapCanvas()).observe($('mapWrap'));
+}
 window.addEventListener('keydown', e => {
   if (e.code === 'Space' && duelState && duelState.ring && duelState.ring.active && !duelState.ring.finished) {
     e.preventDefault();
